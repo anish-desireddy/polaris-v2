@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Application status · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="breadcrumb-line"><a href="{% url 'application_list' %}">← All applications</a></div>
+
+  <div class="detail-head">
+    <div>
+      <span class="status-badge {{ application.status_css }}"><span class="dot"></span>{{ application.get_status_display }}</span>
+      <h1>{{ application.opportunity.display_title }}</h1>
+      <p class="prof-line">{{ application.professor.name }} · submitted {{ application.submitted_at|date:"F j, Y" }}</p>
+    </div>
+    <span class="chip">Status updated {{ application.status_updated_at|date:"M j, Y" }}</span>
+  </div>
+
+  <div class="detail-two-col">
+    <div class="detail-main">
+      <section class="panel detail-panel">
+        <h2>Your submission</h2>
+        <table class="meta-table">
+          <tr><td>Resume</td><td>
+            {% if application.resume %}
+              <a href="{% url 'download_resume' application.resume.pk %}">{{ application.resume.original_name }}</a>
+            {% else %}No resume attached{% endif %}
+          </td></tr>
+          <tr><td>Portfolio</td><td>
+            {% if application.portfolio_url %}<a href="{{ application.portfolio_url }}" target="_blank" rel="noopener noreferrer">{{ application.portfolio_url }}</a>{% else %}Not provided{% endif %}
+          </td></tr>
+          <tr><td>Message</td><td>{% if application.message %}{{ application.message|linebreaksbr }}{% else %}No message provided{% endif %}</td></tr>
+          {% for item in application.answer_items %}
+            <tr><td>{{ item.question }}</td><td>{{ item.answer|linebreaksbr }}</td></tr>
+          {% endfor %}
+          <tr><td>Delivered to</td><td>{{ application.professor.name }} · on-platform inbox</td></tr>
+        </table>
+      </section>
+
+      <section class="panel detail-panel">
+        <h2>Current status</h2>
+        <p>
+          {% if application.status == 'submitted' %}
+            Your application was submitted and is waiting for the faculty member to review it.
+          {% elif application.status == 'under_review' %}
+            The faculty member has marked your application as under review.
+          {% elif application.status == 'accepted' %}
+            The faculty member accepted your application. Watch for follow-up instructions from them.
+          {% else %}
+            This application was not selected this time. You are welcome to apply to other opportunities.
+          {% endif %}
+        </p>
+        <p class="small muted mb-0">Status changes are made by the faculty member; the platform does not send automatic email notices.</p>
+      </section>
+    </div>
+
+    <aside class="panel aside-card">
+      <h2 class="h6">Delivery status</h2>
+      {% if delivery %}
+        <span class="status-badge {% if delivery.status == 'sent' %}status-active{% else %}status-review{% endif %}">
+          <span class="dot"></span>{{ delivery.get_status_display }}
+        </span>
+        <p class="small muted mt-2 mb-0">{{ delivery.detail }}</p>
+        <p class="small muted mt-2 mb-0">Provider: {{ delivery.get_provider_display }}</p>
+      {% else %}
+        <p class="small muted mb-0">No delivery record is available.</p>
+      {% endif %}
+      <div class="aside-divider"></div>
+      <h2 class="h6">Need to update something?</h2>
+      <p class="small muted">Applications cannot be edited after submission. Contact the faculty member directly if something needs correction.</p>
+      {% if application.professor.email %}
+        <a class="btn btn-outline-brand w-100" href="mailto:{{ application.professor.email }}">Email {{ application.professor.name }}</a>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

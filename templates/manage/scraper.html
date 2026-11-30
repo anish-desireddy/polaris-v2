@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}Scraper console · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell" {% if running %}data-auto-refresh="6"{% endif %}>
+  <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <span class="eyebrow">Administration</span>
+      <h1>Scraper operations</h1>
+      <p>Run the team's existing scraper, monitor its progress, and oversee imported research records and review flags.</p>
+    </div>
+    <div class="text-md-end">
+      <span class="small muted d-block">Existing scraper</span>
+      <span class="status-badge {% if health.ready %}status-active{% else %}status-review{% endif %}">
+        <span class="dot"></span>{% if health.ready %}Ready{% else %}Needs attention{% endif %}
+      </span>
+    </div>
+  </div>
+
+  {% if running %}
+    <div class="panel panel-pad mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+          <strong>Run #{{ running.pk }} is {{ running.get_status_display|lower }}.</strong>
+          <span class="small muted d-block">{{ running.stage|default:"starting" }} · {{ running.source.name|default:"Imported" }}</span>
+        </div>
+        <span class="small muted">This page refreshes automatically.</span>
+      </div>
+      <div class="run-progress mb-2" role="progressbar" aria-valuenow="{{ running.progress }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: {{ running.progress }}%"></div>
+      </div>
+      <div class="d-flex flex-wrap gap-3 small muted">
+        <span>{{ running.pages_processed }} pages</span>
+        <span>{{ running.professors_found }} professors</span>
+        <span>{{ running.progress }}%</span>
+        <a class="ms-auto" href="{% url 'scraper_run_detail' running.pk %}">Open live log →</a>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-xl-8">
+      {% if latest_run %}
+        <div class="stat-grid" style="margin-top:0;">
+          <div class="stat-card navy">
+            <div class="stat-value">{{ pipeline.configured }}</div>
+            <div class="stat-label">Configured sources</div>
+            <div class="stat-hint">Enabled ODU directories</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ pipeline.attempted }}</div>
+            <div class="stat-label">Sources attempted</div>
+            <div class="stat-hint">{{ pipeline.not_attempted }} not attempted</div>
+          </div>
+          <div class="stat-card gold">
+            <div class="stat-value">{{ pipeline.crawl_ok }}</div>
+            <div class="stat-label">Crawls succeeded</div>
+            <div class="stat-hint">{{ pipeline.failed }} failed</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-value">{{ pipeline.import_ok }}</div>
+            <div class="stat-label">Imports succeeded</div>
+            <div class="stat-hint">Separate from subprocess exit</div>
+          </div>
+        </div>
+        <div class="panel panel-pad mb-4">
+          <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+            <strong>Latest run per attempted source</strong>
+            <span class="small muted">Totals are for the latest run of each source, not all history.</span>
+          </div>
+          <div class="d-flex flex-wrap gap-3 small">
+            <span><strong>{{ pipeline.pages }}</strong> pages crawled</span>
+            <span><strong>{{ pipeline.extracted }}</strong> records extracted</span>
+            <span><strong>{{ pipeline.imported }}</strong> imported</span>
+            <span><strong>{{ pipeline.created }}</strong> created</span>
+            <span><strong>{{ pipeline.updated }}</strong> updated</span>
+            <span><strong>{{ pipeline.skipped }}</strong> skipped</span>
+            <span><strong>{{ pipeline.reviews }}</strong> pending review items</span>
+            <span><strong>{{ pipeline.new_reviews }}</strong> new in latest runs</span>
+          </div>
+          <div class="d-flex flex-wrap justify-content-between gap-2 small muted mt-2">
+            <span>Latest execution: {{ latest_run.started_at|date:"M j, Y g:i A" }} · {{ latest_run.get_status_display }}</span>
+            <span>{{ latest_run.duration_display }}</span>
+          </div>
+        </div>
+      {% else %}
+        <div class="notice notice-info mb-4">
+          No scraper runs yet. Add a source below and click <strong>Run now</strong>, or use the command line:
+          <code>python manage.py run_scraper</code>.
+        </div>
+      {% endif %}
+
+      {% if latest_run.status == 'failed' %}
+        <div class="alert alert-danger">
+          <strong>Latest run failed.</strong> {{ latest_run.error_message|truncatechars:300 }}
+          <a class="alert-link" href="{% url 'scraper_run_detail' latest_run.pk %}">View the log</a>.
+        </div>
+      {% endif %}
+
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <div>
+            <h2>Crawl sources</h2>
+            <p>Each source is a starting page for the existing scraper.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Source</th><th>Crawl</th><th>Import</th><th>Last success / failure</th><th></th></tr></thead>
+            <tbody>
+              {% for source in sources %}
+                <tr>
+                  <td>
+                    <span class="primary-cell">{{ source.name }}</span>
+                    <div class="small muted">{{ source.department.college|default:"Unassigned" }} · {{ source.start_url }}</div>
+                    {% if not source.enabled %}<span class="chip chip-more">Disabled</span>{% endif %}
+                  </td>
+                  <td>
+                    {% if source.latest_run %}
+                      <span class="status-badge {% if source.latest_run.crawl_status == 'completed' %}status-active{% elif source.latest_run.crawl_status == 'failed' %}status-expired{% else %}status-review{% endif %}">
+                        <span class="dot"></span>{{ source.latest_run.get_crawl_status_display }}
+                      </span>
+                      <div class="small muted"><a href="{% url 'scraper_run_detail' source.latest_run.pk %}">Run #{{ source.latest_run.pk }}</a></div>
+                    {% else %}<span class="muted small">Not attempted</span>{% endif %}
+                  </td>
+                  <td>
+                    {% if source.latest_run %}
+                      <span class="status-badge {% if source.latest_run.import_status == 'completed' %}status-active{% elif source.latest_run.import_status == 'failed' %}status-expired{% else %}status-review{% endif %}">
+                        <span class="dot"></span>{{ source.latest_run.get_import_status_display }}
+                      </span>
+                      <div class="small muted">{{ source.latest_run.professors_imported }} imported · {{ source.latest_run.professors_skipped }} skipped</div>
+                      {% if source.latest_run.import_error %}<div class="small text-danger">{{ source.latest_run.import_error|truncatechars:100 }}</div>{% endif %}
+                    {% else %}<span class="muted small">—</span>{% endif %}
+                  </td>
+                  <td>
+                    <div>{{ source.last_success_at|date:"M j, Y g:i A"|default:"Never" }}</div>
+                    {% if source.last_failure_at %}
+                      <div class="small text-danger">Failed {{ source.last_failure_at|date:"M j, g:i A" }}</div>
+                      {% if source.last_error %}<div class="small text-danger">{{ source.last_error|truncatechars:140 }}</div>{% endif %}
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                      <form method="post" action="{% url 'scraper_trigger_run' source.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-brand" {% if running %}disabled title="A run is already active"{% endif %}>Run now</button>
+                      </form>
+                      <form method="post" action="{% url 'scraper_toggle_source' source.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-ghost">{% if source.enabled %}Disable{% else %}Enable{% endif %}</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="muted">No sources configured yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-pad border-top">
+          <details class="disclosure" {% if source_form.errors %}open{% endif %}>
+            <summary>Add a crawl source</summary>
+            <form method="post" action="{% url 'scraper_add_source' %}">
+              {% csrf_token %}
+              <div class="row g-2">
+                <div class="col-md-5">{% include "partials/form_field.html" with field=source_form.name %}</div>
+                <div class="col-md-7">{% include "partials/form_field.html" with field=source_form.start_url %}</div>
+              </div>
+              <div class="row g-2">
+                <div class="col-md-6">{% include "partials/form_field.html" with field=source_form.department %}</div>
+                <div class="col-md-6">{% include "partials/form_field.html" with field=source_form.notes %}</div>
+              </div>
+              {% include "partials/form_field.html" with field=source_form.enabled %}
+              <button type="submit" class="btn btn-outline-brand">Add source</button>
+            </form>
+          </details>
+        </div>
+      </div>
+
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <div>
+            <h2>Run history</h2>
+            <p>Newest first. A run imports its structured JSON automatically when it completes.</p>
+          </div>
+          <a class="small" href="{% url 'scraper_console' %}">Refresh</a>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Run</th><th>Source</th><th>Crawl / import</th><th>Extracted</th><th>Imported</th><th>Updated</th><th>Skipped</th><th>Review</th><th></th></tr></thead>
+            <tbody>
+              {% for run in runs %}
+                <tr>
+                  <td>
+                    <span class="primary-cell">#{{ run.pk }}</span>
+                    <div class="small muted">{{ run.get_status_display }}{% if run.ai_status %} · AI {{ run.ai_status }}{% endif %} · {{ run.get_trigger_display }}</div>
+                  </td>
+                  <td>{{ run.source.name|default:"Imported file"|truncatechars:30 }}<div class="small muted">{{ run.started_at|date:"M j, g:i A" }}</div></td>
+                  <td>
+                    <div>Crawl: {{ run.get_crawl_status_display }}</div>
+                    <div>Import: {{ run.get_import_status_display }}</div>
+                  </td>
+                  <td>{{ run.professors_found }}</td>
+                  <td>{{ run.professors_imported }}</td>
+                  <td>{{ run.professors_updated }}</td>
+                  <td>{{ run.professors_skipped }}</td>
+                  <td>{{ run.review_count }}</td>
+                  <td class="text-end"><a class="btn btn-sm btn-outline-brand" href="{% url 'scraper_run_detail' run.pk %}">Details</a></td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="9" class="muted">No runs recorded.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel panel-pad">
+        <details class="disclosure">
+          <summary>Import an existing structured result (does not run the scraper)</summary>
+          <p class="small muted mt-2">
+            Use this to load a previously generated <code>research_results.json</code> during
+            development. The PDF reports are not used by the website.
+          </p>
+          <form method="post" action="{% url 'scraper_import_result' %}">
+            {% csrf_token %}
+            {% include "partials/form_field.html" with field=import_form.path %}
+            {% include "partials/form_field.html" with field=import_form.source %}
+            <button type="submit" class="btn btn-outline-brand">Import structured results</button>
+          </form>
+          {% if health.latest_result %}
+            <p class="small muted mt-2 mb-0">Newest available scraper output: <code>{{ health.latest_result }}</code></p>
+          {% endif %}
+        </details>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <div class="panel panel-pad mb-4">
+        <h2 class="h6 mb-3">Integration health</h2>
+        <div class="health-grid">
+          <div class="health-item">
+            <div class="health-label">Scraper path</div>
+            <div class="health-value">
+              {% if health.path_exists %}<span class="dot-ok"></span>{% else %}<span class="dot-bad"></span>{% endif %}
+              {{ health.scraper_path|default:"Not configured" }}
+            </div>
+          </div>
+          <div class="health-item">
+            <div class="health-label">Scraper Python</div>
+            <div class="health-value">
+              {% if health.python %}<span class="dot-ok"></span>{{ health.python }}{% else %}<span class="dot-bad"></span>Not found{% endif %}
+            </div>
+          </div>
+          <div class="health-item">
+            <div class="health-label">Ollama</div>
+            <div class="health-value">
+              {% if health.ollama.available and health.ollama.model_installed %}<span class="dot-ok"></span>Ready · {{ health.ollama.model }}
+              {% elif health.ollama.available %}<span class="dot-warn"></span>Model missing
+              {% else %}<span class="dot-bad"></span>Offline{% endif %}
+            </div>
+          </div>
+          <div class="health-item">
+            <div class="health-label">Email delivery</div>
+            <div class="health-value"><span class="dot-warn"></span>Internal inbox only</div>
+          </div>
+        </div>
+        <p class="small muted mt-3 mb-0">{{ health.message }}</p>
+        {% if health.ollama.message %}<p class="small muted mt-1 mb-0">{{ health.ollama.message }}</p>{% endif %}
+      </div>
+
+      <div class="panel panel-pad mb-4">
+        <h2 class="h6 mb-3">Schedule</h2>
+        <form method="post" action="{% url 'scraper_update_schedule' %}">
+          {% csrf_token %}
+          {% include "partials/form_field.html" with field=schedule_form.interval_days %}
+          {% include "partials/form_field.html" with field=schedule_form.auto_run_enabled %}
+          <button type="submit" class="btn btn-outline-brand btn-sm">Save schedule</button>
+        </form>
+        <div class="aside-divider"></div>
+        <p class="small muted mb-1">
+          {% if next_run %}Next automatic run: <strong>{{ next_run|date:"M j, Y g:i A" }}</strong>{% else %}No automatic run scheduled.{% endif %}
+        </p>
+        <p class="small muted mb-0">
+          Automatic execution requires the scheduler process:
+          <code>python manage.py run_scheduler</code>. The default interval is 14 days.
+        </p>
+      </div>
+
+      <div class="panel panel-pad">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 mb-0">Review queue</h2>
+          <span class="chip">{{ review_count }}</span>
+        </div>
+        {% for review in reviews %}
+          <div class="review-item">
+            <h4>{{ review.get_reason_display }}</h4>
+            <p>
+              {% if review.professor %}{{ review.professor.name }} · {% endif %}
+              {{ review.detail|truncatechars:120 }}
+            </p>
+            <div class="review-actions">
+              {% if review.opportunity %}
+                <a class="btn btn-sm btn-outline-brand" href="{% url 'opportunity_detail' review.opportunity.pk %}">Open record</a>
+              {% elif review.professor %}
+                <a class="btn btn-sm btn-outline-brand" href="{% url 'explore' %}?q={{ review.professor.name|urlencode }}">Open profile</a>
+              {% endif %}
+              <form method="post" action="{% url 'scraper_resolve_review' review.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="decision" value="resolved">
+                <button type="submit" class="btn btn-sm btn-ghost">Resolve</button>
+              </form>
+              <form method="post" action="{% url 'scraper_resolve_review' review.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="decision" value="dismissed">
+                <button type="submit" class="btn btn-sm btn-ghost">Dismiss</button>
+              </form>
+            </div>
+          </div>
+        {% empty %}
+          <p class="small muted mb-0">No records are waiting for review.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

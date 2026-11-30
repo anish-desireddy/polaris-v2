@@ -1,0 +1,24 @@
+{% load research_extras %}
+<div class="results-bar">
+  <p class="results-count">
+    <strong>{{ result_count }}</strong> research {{ result_count|pluralize:"laboratory,laboratories" }}
+  </p>
+  {% if last_verified %}
+    <p class="results-verified">Public data last verified {{ last_verified|date:"M j, Y" }}</p>
+  {% endif %}
+</div>
+
+{% if results %}
+  <div class="opp-grid">
+    {% for opportunity in results %}
+      {% include "partials/opportunity_card.html" %}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">⌕</div>
+    <h3>No research matches those filters</h3>
+    <p>Try a broader keyword, another department, or clear the filters to see all documented research.</p>
+    <a class="btn btn-brand" href="{% url 'explore' %}">Clear filters</a>
+  </div>
+{% endif %}

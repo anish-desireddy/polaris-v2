@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}My profile · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="page-head">
+    <span class="eyebrow">Student profile</span>
+    <h1>My profile</h1>
+    <p>This information powers recommendations and is shared with a faculty member only when you submit an application to them.</p>
+  </div>
+
+  <div class="profile-grid">
+    <div class="panel form-panel">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-section">
+          <div class="form-section-title">Academic background</div>
+          <div class="row g-2">
+            <div class="col-md-6">{% include "partials/form_field.html" with field=profile_form.major %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=profile_form.academic_year %}</div>
+          </div>
+          {% include "partials/form_field.html" with field=profile_form.department %}
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Research fit</div>
+          {% include "partials/form_field.html" with field=profile_form.research_interests %}
+          {% include "partials/form_field.html" with field=profile_form.skills %}
+          {% include "partials/form_field.html" with field=profile_form.bio %}
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Links</div>
+          {% include "partials/form_field.html" with field=profile_form.portfolio_url %}
+          <div class="row g-2">
+            <div class="col-md-6">{% include "partials/form_field.html" with field=profile_form.linkedin_url %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=profile_form.github_url %}</div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-brand" name="save_profile">Save profile</button>
+          <a class="btn btn-ghost" href="{% url 'account_settings' %}">Account settings</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="d-flex flex-column gap-3">
+      <div class="panel panel-pad">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 mb-0">Profile strength</h2>
+          <strong>{{ completeness }}%</strong>
+        </div>
+        <div class="progress progress-thin" role="progressbar" aria-valuenow="{{ completeness }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar" style="width: {{ completeness }}%"></div>
+        </div>
+        <p class="small muted mt-2 mb-0">
+          Add your major, interests, skills, bio, and resume for the strongest matches.
+        </p>
+      </div>
+
+      <div class="panel panel-pad">
+        <h2 class="h6">Resume</h2>
+        {% if profile.resume %}
+          <div class="resume-card mb-3">
+            <div class="file-name">{{ profile.resume.original_name }}</div>
+            <div class="small muted">{{ profile.resume.pretty_size }} · uploaded {{ profile.resume.uploaded_at|date:"M j, Y" }}</div>
+            <a class="small" href="{% url 'download_resume' profile.resume.pk %}">Download current resume</a>
+          </div>
+        {% else %}
+          <p class="small muted">No resume uploaded yet. A PDF resume is required before you can apply.</p>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% include "partials/form_field.html" with field=resume_form.file %}
+          <button type="submit" class="btn btn-outline-brand w-100" name="upload_resume">Upload and replace resume</button>
+        </form>
+
+        {% if documents|length > 1 %}
+          <div class="mt-3">
+            <div class="form-section-title">Previous uploads</div>
+            {% for doc in documents %}
+              <div class="d-flex justify-content-between align-items-center small py-1">
+                <a href="{% url 'download_resume' doc.pk %}">{{ doc.original_name|truncatechars:30 }}</a>
+                <span class="muted">{{ doc.uploaded_at|date:"M j, Y" }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <p class="small muted mt-3 mb-0">
+          PDF only, up to 5 MB. Files are stored privately and are never executed. Only you,
+          authorized faculty reviewing your application, and administrators can access them.
+        </p>
+      </div>
+
+      <div class="panel panel-pad">
+        <h2 class="h6">Privacy</h2>
+        <p class="small muted mb-0">
+          Your profile is used to rank research relevance. It is not displayed publicly. A faculty
+          member sees your profile and the resume attached to your application only after you submit.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

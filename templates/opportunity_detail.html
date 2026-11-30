@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% load research_extras %}
+{% block title %}{{ opportunity.display_title }} · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="breadcrumb-line">
+    <a href="{% url 'explore' %}">← Back to research</a>
+  </div>
+
+  <div class="detail-head">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="status-badge {{ opportunity.status_css }}"><span class="dot"></span>{{ opportunity.status_label }}</span>
+        <span class="small muted">{{ opportunity.last_verified|verified_label }}</span>
+        {% if opportunity.origin == 'manual' %}<span class="chip chip-accent">Published by faculty</span>{% endif %}
+      </div>
+      <h1>{{ opportunity.display_title }}</h1>
+      <p class="prof-line">
+        <strong>{{ professor.name }}</strong>
+        {% if professor.rank %} · {{ professor.rank }}{% endif %}
+        {% if professor.admin_title %} · {{ professor.admin_title }}{% endif %}
+        {% if professor.title and professor.title != professor.rank %} · {{ professor.title }}{% endif %}
+        {% if professor.department %} · {{ professor.department.name }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <section class="panel detail-panel">
+        <h2>About the research</h2>
+        {% if professor.research_summary %}
+          <p>
+            {{ professor.research_summary }}
+            {% if professor.summary_is_ai %}<span class="ai-tag">AI-generated summary from public pages</span>{% endif %}
+          </p>
+        {% else %}
+          <p class="muted">{{ professor.research_evidence_label|default:"No research summary is available from the public source." }}</p>
+        {% endif %}
+
+        {% if interest_tags %}
+          <h3>Research interests</h3>
+          <div class="chip-row">{% for tag in interest_tags %}<span class="chip">{{ tag }}</span>{% endfor %}</div>
+        {% endif %}
+        {% if technology_tags %}
+          <h3>Methods and technologies mentioned</h3>
+          <div class="chip-row">{% for tag in technology_tags %}<span class="chip">{{ tag }}</span>{% endfor %}</div>
+        {% endif %}
+        {% if laboratory %}
+          <h3>Laboratory</h3>
+          <p>
+            <strong>{{ laboratory.name }}</strong>
+            {% if laboratory.description %}<br>{{ laboratory.description }}{% endif %}
+          </p>
+        {% elif professor.lab_name %}
+          <h3>Laboratory</h3>
+          <p>{{ professor.lab_name }}</p>
+        {% endif %}
+      </section>
+
+      <section class="panel detail-panel">
+        <h2>Opening status and evidence</h2>
+        <div class="notice {% if opportunity.is_active %}notice-success{% elif opportunity.status == 'needs_review' %}notice-warn{% else %}notice-info{% endif %} mb-3">
+          <strong>{{ opportunity.status_label }}.</strong> {{ opportunity.status_description }}
+          {% if opportunity.availability_note %}<br><span>{{ opportunity.availability_note }}</span>{% endif %}
+          {% if opportunity.confidence or opportunity.confidence == 0 %}
+            <br><span class="small">Evidence strength recorded by the scraper: {{ opportunity.confidence }}/100. This is not a probability of acceptance.</span>
+          {% endif %}
+        </div>
+
+        {% if opportunity.ai_rationale %}
+          <p class="small muted">Classification note: {{ opportunity.ai_rationale }}
+            {% if opportunity.ai_classified_at %}<br>Assessed {{ opportunity.ai_classified_at|date:"M j, Y" }} with {{ opportunity.ai_model }}.{% endif %}
+          </p>
+        {% endif %}
+
+        {% if opportunity.evidence %}
+          <h3>Documented evidence</h3>
+          {% for item in opportunity.evidence %}
+            <div class="evidence-block">
+              <blockquote>“{{ item.quote }}”</blockquote>
+              <div class="evidence-meta">
+                {% if item.page_title %}<span>{{ item.page_title }}</span>{% endif %}
+                {% if item.date %}<span>{{ item.date }}</span>{% endif %}
+                {% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Source ↗</a>{% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="muted mb-0">No verbatim public evidence snippet is available for this record. That does not prove an opening is closed.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel detail-panel">
+        <h2>Position details</h2>
+        <h3>Position or project</h3>
+        {% if opportunity.title %}
+          <p>{{ opportunity.title }}</p>
+        {% else %}
+          <p class="muted">No specific position title is documented. The public source describes the professor's research rather than a vacancy.</p>
+        {% endif %}
+
+        <h3>Description</h3>
+        {% if opportunity.description %}
+          <p>{{ opportunity.description }}</p>
+        {% else %}
+          <p class="muted">No separate position description is documented.</p>
+        {% endif %}
+
+        <h3>Skills and qualifications</h3>
+        {% if opportunity.requirements %}
+          <p>{{ opportunity.requirements }}</p>
+          <div class="chip-row">{% for tag in requirement_tags %}<span class="chip">{{ tag }}</span>{% endfor %}</div>
+        {% else %}
+          <p class="muted">No specific qualifications are listed in the public source.</p>
+        {% endif %}
+
+        <h3>Application instructions</h3>
+        {% if opportunity.application_instructions %}
+          <p>{{ opportunity.application_instructions }}</p>
+        {% else %}
+          <p class="muted">No public application instructions are recorded.</p>
+        {% endif %}
+
+        <h3>Details</h3>
+        <table class="meta-table">
+          <tr><td>Application deadline</td><td>{% if opportunity.deadline %}{{ opportunity.deadline|date:"F j, Y" }}{% else %}No deadline — open until the professor closes it{% endif %}</td></tr>
+          <tr><td>Positions available</td><td>{{ opportunity.positions_available|default:"Not specified" }}</td></tr>
+          <tr><td>Compensation</td><td>{{ opportunity.compensation_label|default:"Not specified" }}</td></tr>
+          <tr><td>Weekly commitment</td><td>{{ opportunity.weekly_hours|default:"Not specified" }}</td></tr>
+          <tr><td>Majors accepted</td><td>{{ opportunity.accepted_majors|default:"Not specified" }}</td></tr>
+          <tr><td>Resume</td><td>{% if opportunity.resume_required %}Required{% else %}Optional{% endif %}</td></tr>
+          <tr><td>Written response</td><td>{% if opportunity.essay_required %}Required{% else %}Optional{% endif %}</td></tr>
+        </table>
+        {% if opportunity.responsibilities %}
+          <h3>Responsibilities</h3>
+          <p>{{ opportunity.responsibilities|linebreaksbr }}</p>
+        {% endif %}
+        {% if opportunity.preferred_skills %}
+          <h3>Preferred skills</h3>
+          <p>{{ opportunity.preferred_skills|linebreaksbr }}</p>
+        {% endif %}
+        {% if opportunity.custom_questions %}
+          <h3>Questions you will answer</h3>
+          <ul class="detail-list">{% for question in opportunity.custom_questions %}<li>{{ question }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if opportunity.contact_instructions %}
+          <h3>Contact and additional instructions</h3>
+          <p>{{ opportunity.contact_instructions|linebreaksbr }}</p>
+        {% endif %}
+      </section>
+
+      <section class="panel detail-panel">
+        <h2>Source and verification</h2>
+        <table class="meta-table">
+          <tr><td>Original source</td><td>
+            {% if opportunity.source_url %}
+              <a href="{{ opportunity.source_url }}" target="_blank" rel="noopener noreferrer">Open public page ↗</a>
+            {% else %}Not recorded{% endif %}
+          </td></tr>
+          <tr><td>Last verified</td><td>{{ opportunity.last_verified|date:"F j, Y" }}</td></tr>
+          <tr><td>First recorded</td><td>{{ opportunity.first_seen|date:"F j, Y" }}</td></tr>
+          <tr><td>Record type</td><td>{{ opportunity.get_origin_display }}</td></tr>
+          <tr><td>Department</td><td>{% firstof opportunity.department.name professor.department.name "Not listed" %}</td></tr>
+        </table>
+        <p class="notice mt-3 mb-0">
+          Information is compiled from public pages and may be incomplete or outdated. Verify
+          details with the faculty member before making plans.
+        </p>
+      </section>
+    </div>
+
+    <aside class="panel aside-card">
+      <span class="status-badge {{ opportunity.status_css }}"><span class="dot"></span>{{ opportunity.status_label }}</span>
+      <h2>
+        {% if opportunity.can_apply %}Apply to this opening{% elif opportunity.status == 'potential' %}Inquire about this lab{% else %}Verify before applying{% endif %}
+      </h2>
+      <p class="aside-note">
+        {% if opportunity.deadline %}<strong>Applications close {{ opportunity.deadline|date:"F j, Y" }}.</strong><br>{% endif %}
+        {% if opportunity.can_apply %}
+          Applications are delivered to the faculty member's on-platform inbox. No email is sent automatically.
+        {% elif opportunity.status == 'potential' %}
+          No current opening is confirmed. A short, specific inquiry is appropriate.
+        {% else %}
+          The record needs human review. Confirm the opportunity directly with the faculty member.
+        {% endif %}
+      </p>
+
+      {% if opportunity.can_apply %}
+        {% if user.is_student %}
+          {% if user_application %}
+            <a class="btn btn-outline-brand w-100 mt-2" href="{% url 'application_detail' user_application.pk %}">View your application</a>
+          {% else %}
+            <a class="btn btn-brand w-100 mt-2" href="{% url 'apply' opportunity.pk %}">Apply with your resume</a>
+          {% endif %}
+        {% else %}
+          <div class="notice mt-2">Sign in with a student account to apply.</div>
+        {% endif %}
+      {% else %}
+        {% if contact_email %}
+          <a class="btn btn-brand w-100 mt-2" href="mailto:{{ contact_email }}?subject={{ mailto_subject|urlencode }}">Email {{ professor.name }}</a>
+        {% elif professor.profile_url %}
+          <a class="btn btn-outline-brand w-100 mt-2" href="{{ professor.profile_url }}" target="_blank" rel="noopener noreferrer">View faculty profile ↗</a>
+        {% else %}
+          <div class="notice notice-warn mt-2">No public contact information is available for this faculty member.</div>
+        {% endif %}
+      {% endif %}
+
+      <div class="aside-divider"></div>
+      <h3 class="h6 mb-2">Faculty contact</h3>
+      <div class="contact-row"><span>Name</span><span>{{ professor.name }}</span></div>
+      {% if contact_email %}<div class="contact-row"><span>Email</span><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></div>{% endif %}
+      {% if professor.profile_url %}<div class="contact-row"><span>Profile</span><a href="{{ professor.profile_url }}" target="_blank" rel="noopener noreferrer">Public page ↗</a></div>{% endif %}
+      {% if professor.personal_website %}<div class="contact-row"><span>Website</span><a href="{{ professor.personal_website }}" target="_blank" rel="noopener noreferrer">Personal site ↗</a></div>{% endif %}
+      {% if not contact_email and not professor.profile_url and not professor.personal_website %}
+        <p class="small muted mb-0">No public contact information was found.</p>
+      {% endif %}
+
+      <div class="aside-divider"></div>
+      <p class="aside-note mb-0">
+        This platform never sends email on your behalf. A mail link opens your own email client,
+        and you remain responsible for the message you send.
+      </p>
+
+      {% if other_opportunities %}
+        <div class="aside-divider"></div>
+        <h3 class="h6 mb-2">More from this professor</h3>
+        {% for other in other_opportunities %}
+          <a class="d-block small mb-1" href="{% url 'opportunity_detail' other.pk %}">{{ other.display_title }}</a>
+        {% endfor %}
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

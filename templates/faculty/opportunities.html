@@ -1,0 +1,112 @@
+{% extends "faculty/base.html" %}
+{% load research_extras %}
+{% block title %}Research opportunities · ODU Research Discovery{% endblock %}
+
+{% block workspace %}
+<div class="workspace-head">
+  <div>
+    <span class="eyebrow">Manage opportunities</span>
+    <h1>Research opportunities</h1>
+    <p>
+      Scraped findings are already live for students. Edit anything, add requirements,
+      set a deadline, close it, or repost it later. Your changes update the public listing.
+    </p>
+  </div>
+  <a class="btn btn-brand" href="{% url 'faculty_opportunity_new' %}">+ New opportunity</a>
+</div>
+
+{% if opportunities %}
+  <div class="panel">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Opportunity</th>
+            <th>Visibility</th>
+            <th>Deadline</th>
+            <th>Applicants</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for opportunity in opportunities %}
+            <tr>
+              <td>
+                <a class="primary-cell" href="{% url 'faculty_opportunity_edit' opportunity.pk %}">{{ opportunity.display_title|truncatechars:58 }}</a>
+                <div class="small muted">
+                  {% if opportunity.origin == 'scraper' %}
+                    <span class="chip chip-accent">AI scraper</span>
+                  {% else %}
+                    <span class="chip">Created by you</span>
+                  {% endif %}
+                  {{ opportunity.get_status_display }}
+                  {% if opportunity.origin == 'scraper' and opportunity.source_url %}
+                    · <a href="{{ opportunity.source_url }}" target="_blank" rel="noopener noreferrer">source ↗</a>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                <span class="status-badge {{ opportunity.publication_css }}"><span class="dot"></span>{{ opportunity.publication_label }}</span>
+              </td>
+              <td>
+                {% if opportunity.deadline %}
+                  {{ opportunity.deadline|date:"M j, Y" }}
+                  {% if opportunity.deadline_passed %}<div class="small muted">Passed</div>{% endif %}
+                {% else %}
+                  <span class="muted small">No deadline</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{% url 'faculty_opportunity_applicants' opportunity.pk %}">{{ opportunity.applications.count }}</a>
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                  <a class="btn btn-sm btn-outline-brand" href="{% url 'faculty_opportunity_edit' opportunity.pk %}">Edit</a>
+                  {% if opportunity.publication_state == 'published' %}
+                    <form method="post" action="{% url 'faculty_opportunity_unpublish' opportunity.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-ghost">Unpublish</button>
+                    </form>
+                  {% else %}
+                    <form method="post" action="{% url 'faculty_opportunity_publish' opportunity.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-ghost">Publish</button>
+                    </form>
+                  {% endif %}
+                  {% if opportunity.publication_state == 'closed' or opportunity.publication_state == 'expired' %}
+                    <form method="post" action="{% url 'faculty_opportunity_reopen' opportunity.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-ghost">Repost</button>
+                    </form>
+                  {% endif %}
+                  {% if opportunity.publication_state != 'closed' %}
+                    <form method="post" action="{% url 'faculty_opportunity_close' opportunity.pk %}" onsubmit="return confirm('Close this listing? Applications and history are preserved.');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-ghost">Close</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">＋</div>
+    <h3>No opportunities yet</h3>
+    <p>
+      Your scraped research findings will appear here automatically. You can also publish
+      an undergraduate opening with clear requirements and application instructions.
+    </p>
+    <a class="btn btn-brand" href="{% url 'faculty_opportunity_new' %}">Create an opportunity</a>
+  </div>
+{% endif %}
+
+<div class="notice mt-3">
+  Students see a published listing immediately. Setting a deadline expires it automatically
+  when the date passes; the record and its applications are kept, and you can repost it.
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+Django>=5.0,<6.0
+pypdf>=5.0
+
+# The existing scraper is a separate project with its own requirements.
+# Its dependencies (Scrapy, FastAPI, reportlab, etc.) must be installed in the
+# interpreter configured with SCRAPER_PYTHON. This app deliberately does not
+# vendor or replace the scraper.

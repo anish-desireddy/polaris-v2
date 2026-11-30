@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% load research_extras %}
+{% block title %}Student dashboard · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <section class="dashboard-hero">
+    <div class="row g-4 align-items-end">
+      <div class="col-lg-8 hero-inner">
+        <span class="eyebrow">Student workspace</span>
+        <h1>Welcome back, {{ user.first_name|default:user.display_name }}.</h1>
+        <p class="lead mb-0">
+          {% if profile.major %}
+            {{ profile.major }}{% if profile.academic_year %} · {{ profile.get_academic_year_display }}{% endif %}
+            {% if profile.department %} · {{ profile.department.name }}{% endif %}
+          {% else %}
+            Complete your profile to get research recommendations that reflect your interests and skills.
+          {% endif %}
+        </p>
+        <div class="hero-meta">
+          {% for tag in interest_tags %}<span class="hero-chip">{{ tag }}</span>{% endfor %}
+          {% if not interest_tags %}<a class="hero-chip" href="{% url 'student_profile' %}">Add research interests</a>{% endif %}
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="completeness">
+          <div class="completeness-label"><span>Profile strength</span><strong>{{ completeness }}%</strong></div>
+          <div class="progress" role="progressbar" aria-label="Profile completeness" aria-valuenow="{{ completeness }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ completeness }}%"></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <span class="small" style="color: rgba(255,255,255,.7);">
+              {% if completeness < 60 %}A fuller profile improves matching.{% else %}Profile looks good.{% endif %}
+            </span>
+            <a href="{% url 'student_profile' %}">Edit profile</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stat-grid">
+    <div class="stat-card green">
+      <div class="stat-value">{{ active_count }}</div>
+      <div class="stat-label">Active openings</div>
+      <div class="stat-hint">Publicly documented and open</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ potential_count }}</div>
+      <div class="stat-label">Potential labs</div>
+      <div class="stat-hint">Relevant research, no confirmed opening</div>
+    </div>
+    <div class="stat-card gold">
+      <div class="stat-value">{{ application_count }}</div>
+      <div class="stat-label">My applications</div>
+      <a class="stat-hint d-inline-block" href="{% url 'application_list' %}">Track statuses →</a>
+    </div>
+    <div class="stat-card navy">
+      <div class="stat-value">{{ recommendations.results|length }}</div>
+      <div class="stat-label">Recommendations</div>
+      <div class="stat-hint">Ranked by research relevance</div>
+    </div>
+  </div>
+
+  {% if notifications %}
+    <div class="panel panel-pad mb-4 notification-strip">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 mb-0">Updates for you</h2>
+        <a class="small" href="{% url 'notifications' %}">All notifications →</a>
+      </div>
+      {% for notification in notifications %}
+        <div class="notification-row unread">
+          <div class="notification-dot" aria-hidden="true"></div>
+          <div style="min-width:0; flex:1;">
+            <div class="notification-title">{{ notification.title }}</div>
+            <p class="notification-body">{{ notification.body|truncatewords:24 }}</p>
+          </div>
+          {% if notification.url %}<a class="btn btn-sm btn-ghost" href="{{ notification.url }}">Open</a>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if completeness < 60 %}
+    <div class="notice notice-info d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <span><strong>Finish your profile</strong> to unlock better matches and faster applications. Add your skills, interests, and a PDF resume.</span>
+      <a class="btn btn-sm btn-brand" href="{% url 'student_profile' %}">Complete profile</a>
+    </div>
+  {% endif %}
+
+  <div class="panel panel-pad mb-4">
+    <form action="{% url 'explore' %}" method="get" class="search-row">
+      <div class="search-field">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <label class="visually-hidden" for="dashboard-search">Search research</label>
+        <input id="dashboard-search" type="search" name="q" placeholder="Search professors, labs, topics, or departments">
+      </div>
+      <button class="btn btn-brand" type="submit">Search research</button>
+    </form>
+  </div>
+
+  <div class="section-head">
+    <div>
+      <h2>Recommended for you</h2>
+      <p>{{ recommendations.method }}{% if recommendations.note %} · {{ recommendations.note }}{% endif %}</p>
+    </div>
+    <a href="{% url 'explore' %}">Browse all research →</a>
+  </div>
+
+  {% if recommendations.results %}
+    <div class="rec-grid">
+      {% for rec in recommendations.results %}
+        <article class="rec-card">
+          <div class="rec-head">
+            <span class="avatar">{{ rec.professor.name|initials }}</span>
+            <div style="min-width:0;">
+              <h3><a href="{% url 'opportunity_detail' rec.opportunity.pk %}" style="text-decoration:none; color:inherit;">{{ rec.professor.name }}</a></h3>
+              <p>{% firstof rec.opportunity.laboratory.name rec.professor.lab_name "Laboratory not confirmed" %}</p>
+            </div>
+            <div class="rec-score">
+              <strong>{{ rec.score }}%</strong>
+              <span>{{ rec.match_level }}</span>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="status-badge {{ rec.status_css }}"><span class="dot"></span>{{ rec.status_label }}</span>
+            {% if rec.opportunity.title %}<span class="chip">{{ rec.opportunity.title|truncatechars:44 }}</span>{% endif %}
+          </div>
+
+          {% for reason in rec.reasons %}
+            <div class="rec-reason">{{ reason }}</div>
+          {% endfor %}
+
+          {% if rec.matched_terms %}
+            <div class="chip-row">
+              {% for term in rec.matched_terms %}<span class="chip chip-accent">{{ term }}</span>{% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="rec-footer">
+            <span class="small muted">
+              {% if rec.is_active %}Confirmed opening · apply online{% else %}No confirmed opening · inquiry only{% endif %}
+            </span>
+            <a class="btn btn-sm {% if rec.is_active %}btn-brand{% else %}btn-outline-brand{% endif %}" href="{% url 'opportunity_detail' rec.opportunity.pk %}">
+              {% if rec.opportunity.pk in applied_ids %}View application{% elif rec.is_active %}View &amp; apply{% else %}View research{% endif %}
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" aria-hidden="true">⌕</div>
+      <h3>No recommendations yet</h3>
+      <p>Add research interests, skills, and a resume to your profile, then check back.</p>
+      <a class="btn btn-brand" href="{% url 'student_profile' %}">Update profile</a>
+    </div>
+  {% endif %}
+
+  <div class="section-head">
+    <div>
+      <h2>Recently verified research</h2>
+      <p>Latest public records imported from the research team's scraper.</p>
+    </div>
+    <a href="{% url 'explore' %}">Explore all →</a>
+  </div>
+  <div class="opp-grid">
+    {% for opportunity in recent %}
+      {% include "partials/opportunity_card.html" %}
+    {% empty %}
+      <div class="empty-state" style="grid-column:1/-1;">
+        <h3>No research records yet</h3>
+        <p>An administrator can run the scraper or import its structured results from the scraper console.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

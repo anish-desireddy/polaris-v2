@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}ODU Research Discovery · Find undergraduate research{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div class="container page-shell">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-7">
+        <span class="eyebrow">Old Dominion University</span>
+        <h1>Find the research<br>that <em>fits you.</em></h1>
+        <p class="home-lead">
+          Explore faculty laboratories across ODU, see which ones have publicly documented
+          openings, and apply with your resume — all in one place. Built for undergraduates
+          who want to start research but do not know where to begin.
+        </p>
+        <div class="home-actions">
+          <a class="btn btn-brand btn-lg" href="{% url 'register' %}">Create a student account</a>
+          <a class="btn btn-outline-brand btn-lg" href="{% url 'login' %}">Sign in</a>
+        </div>
+        <p class="home-note">
+          Faculty and staff can sign in to review applications and publish undergraduate opportunities.
+        </p>
+      </div>
+      <div class="col-lg-5">
+        <div class="hero-panel">
+          <h2>What the platform knows</h2>
+          <div class="hero-stat">
+            <strong>{{ active_count }}</strong>
+            <span>Publicly documented<br>active openings</span>
+          </div>
+          <div class="hero-stat">
+            <strong>{{ professor_count }}</strong>
+            <span>Faculty and labs<br>with documented research</span>
+          </div>
+          <div class="hero-stat">
+            <strong>{{ department_count }}</strong>
+            <span>Departments represented<br>in the current dataset</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="container page-shell">
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-4">
+        <span class="eyebrow">How it works</span>
+        <h2 class="mt-2">From curiosity to a real application.</h2>
+        <p class="muted mt-3 mb-0">
+          The platform runs the research team's existing AI crawler, imports structured results,
+          and keeps source links and verification dates attached to every record.
+        </p>
+      </div>
+      <div class="col-lg-8">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="feature-card">
+              <div class="feature-num">01</div>
+              <h3>Build your profile</h3>
+              <p>Add your major, research interests, skills, and a PDF resume. Your profile powers matching and applications.</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="feature-card">
+              <div class="feature-num">02</div>
+              <h3>Explore with context</h3>
+              <p>Search by professor, department, or topic. Every card separates confirmed openings from relevant research groups.</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="feature-card">
+              <div class="feature-num">03</div>
+              <h3>Apply or inquire</h3>
+              <p>Apply directly to documented openings, or contact a professor whose research matches your goals.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-section pt-0">
+  <div class="container page-shell">
+    <div class="panel panel-pad">
+      <div class="row g-4 align-items-start">
+        <div class="col-lg-4">
+          <span class="eyebrow">Honest status labels</span>
+          <h2 class="mt-2" style="font-size:1.5rem;">Research is not the same as an opening.</h2>
+          <p class="muted mt-3 mb-0" style="font-size:0.88rem; line-height:1.65;">
+            A faculty page describing ongoing work does not mean a position is available.
+            The platform only labels an opportunity active when public evidence documents it.
+          </p>
+        </div>
+        <div class="col-lg-8">
+          <div class="status-explain">
+            <div class="status-item">
+              <span class="status-badge status-active"><span class="dot"></span>Active opening</span>
+              <h3>Documented and open</h3>
+              <p>A public page confirms an available undergraduate position or explicitly invites applications.</p>
+            </div>
+            <div class="status-item">
+              <span class="status-badge status-potential"><span class="dot"></span>Potential</span>
+              <h3>Relevant, not confirmed</h3>
+              <p>The lab conducts relevant research, but no current opening has been publicly confirmed. Inquiry is welcome.</p>
+            </div>
+            <div class="status-item">
+              <span class="status-badge status-review"><span class="dot"></span>Needs review</span>
+              <h3>Incomplete information</h3>
+              <p>Data is missing or uncertain. It is flagged for a human to verify rather than guessed at.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

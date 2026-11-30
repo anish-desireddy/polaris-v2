@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load research_extras %}
+{% block body_class %}workspace-page{% endblock %}
+{% block content %}
+<div class="container page-shell workspace-shell">
+  <div class="workspace-grid">
+    <aside class="workspace-side">
+      <div class="workspace-id">
+        <span class="avatar">{{ professor.name|default:user.display_name|initials }}</span>
+        <div style="min-width:0;">
+          <div class="workspace-name">{{ professor.name|default:user.display_name }}</div>
+          <div class="workspace-role">{% firstof professor.rank professor.title "Faculty member" %}</div>
+          {% if professor.department %}<div class="workspace-role">{{ professor.department.name }}</div>{% endif %}
+        </div>
+      </div>
+
+      <nav class="workspace-nav" aria-label="Professor workspace">
+        <a class="{% if active == 'overview' %}active{% endif %}" href="{% url 'faculty_dashboard' %}">
+          <span aria-hidden="true">◈</span> Overview
+        </a>
+        <a class="{% if active == 'opportunities' %}active{% endif %}" href="{% url 'faculty_opportunities' %}">
+          <span aria-hidden="true">▤</span> Research opportunities
+          {% if draft_count %}<span class="workspace-count">{{ draft_count }}</span>{% endif %}
+        </a>
+        <a class="{% if active == 'applicants' %}active{% endif %}" href="{% url 'faculty_applicants' %}">
+          <span aria-hidden="true">◍</span> Applicants
+          {% if applicant_count %}<span class="workspace-count">{{ applicant_count }}</span>{% endif %}
+        </a>
+        <a class="{% if active == 'labs' %}active{% endif %}" href="{% url 'faculty_labs' %}">
+          <span aria-hidden="true">⌂</span> Lab affiliations
+          {% if pending_count %}<span class="workspace-count">{{ pending_count }}</span>{% endif %}
+        </a>
+        <a class="{% if active == 'profile' %}active{% endif %}" href="{% url 'faculty_profile' %}">
+          <span aria-hidden="true">☰</span> Profile &amp; scraped data
+          {% if pending_updates %}<span class="workspace-count">{{ pending_updates|length }}</span>{% endif %}
+        </a>
+        <a class="{% if active == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">
+          <span aria-hidden="true">✦</span> Notifications
+        </a>
+      </nav>
+
+      <a class="btn btn-brand w-100 mt-3" href="{% url 'faculty_opportunity_new' %}">+ New opportunity</a>
+
+      <div class="workspace-side-foot">
+        <p class="mb-1"><strong>AI scraper</strong></p>
+        <p class="mb-0">
+          Your profile and public research findings are collected automatically.
+          Nothing needs to be approved before it appears; you can edit or close
+          anything at any time.
+        </p>
+      </div>
+    </aside>
+
+    <section class="workspace-main">
+      {% block workspace %}{% endblock %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Explore Labs · ODU Research Discovery{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/explore.css' %}">
+<link rel="stylesheet" href="{% static 'css/labs.css' %}">
+{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <header class="explore-head">
+    <div>
+      <span class="eyebrow">Research labs and groups</span>
+      <h1>Explore Labs</h1>
+      <p>
+        Browse verified ODU laboratories, research groups, centers, and institutes.
+        Each record is tied to a public source; missing descriptions and affiliations
+        are left blank rather than inferred.
+      </p>
+    </div>
+    <div class="explore-head-stats">
+      <span class="small muted d-block">Showing</span>
+      <strong>{{ result_count }} research entit{{ result_count|pluralize:"y,ies" }}</strong>
+      <span class="small muted d-block">{{ total_labs }} verified in the directory</span>
+    </div>
+  </header>
+
+  <form id="labs-form" class="panel explore-search" action="{% url 'labs' %}" method="get" role="search">
+    <input type="hidden" name="department" value="{{ selected_department }}">
+    <div class="explore-search-row">
+      <div class="search-field">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <label class="visually-hidden" for="labs-search">Search labs and research areas</label>
+        <input id="labs-search" type="search" name="q" value="{{ query }}"
+               placeholder="Lab, research area, department, or professor">
+      </div>
+      <button class="btn btn-brand px-4" type="submit">Search</button>
+    </div>
+
+    <div class="explore-controls">
+      <label class="explore-control">
+        <span>Entity type</span>
+        <select class="form-select" name="type">
+          {% for option in type_options %}
+            <option value="{{ option.value }}" {% if entity_type == option.value %}selected{% endif %}>
+              {{ option.label }}{% if option.value %} ({{ option.count }}){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="labs-search-note">
+        <span class="muted small">Research-area search covers the short, sourced focus description.</span>
+      </div>
+      <a class="btn btn-ghost btn-sm explore-reset" href="{% url 'labs' %}">Reset filters</a>
+    </div>
+  </form>
+
+  <div class="explore-layout">
+    <aside class="panel explore-sidebar" aria-label="Filter by department">
+      <div class="explore-sidebar-head">
+        <h2>Departments &amp; units</h2>
+        <span class="muted small">{{ total_labs }} entities</span>
+      </div>
+      <a class="dept-all {% if not selected_department %}active{% endif %}"
+         href="?{% if qs_no_department %}{{ qs_no_department }}{% endif %}">
+        All departments <span class="dept-count">{{ total_labs }}</span>
+      </a>
+
+      {% for group in college_groups %}
+        <details class="dept-group" {% if group.has_selected or not selected_department and forloop.first %}open{% endif %}>
+          <summary>
+            <span class="dept-college">{{ group.college }}</span>
+            <span class="dept-count">{{ group.count }}</span>
+          </summary>
+          <ul class="dept-list">
+            {% for department in group.departments %}
+              <li>
+                <a class="{% if selected_department == department.pk|stringformat:'s' %}active{% endif %}"
+                   href="?department={{ department.pk }}{% if qs_no_department %}&{{ qs_no_department }}{% endif %}">
+                  <span class="dept-name">{{ department.name }}</span>
+                  <span class="dept-count">{{ department.total }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </details>
+      {% empty %}
+        <p class="muted small mb-0">No published research entities are available yet.</p>
+      {% endfor %}
+    </aside>
+
+    <section class="explore-main">
+      {% if selected_department_obj or entity_type or query %}
+        <div class="active-filters" aria-label="Active filters">
+          {% if selected_department_obj %}
+            <a class="filter-chip" href="?{% if qs_no_department %}{{ qs_no_department }}{% endif %}">
+              {{ selected_department_obj.name }} <span aria-hidden="true">×</span>
+            </a>
+          {% endif %}
+          {% if entity_type %}
+            <a class="filter-chip" href="?{% if qs_no_type %}{{ qs_no_type }}{% endif %}">
+              {{ selected_type_label }} <span aria-hidden="true">×</span>
+            </a>
+          {% endif %}
+          {% if query %}
+            <a class="filter-chip" href="?{% if qs_no_query %}{{ qs_no_query }}{% endif %}">
+              “{{ query }}” <span aria-hidden="true">×</span>
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div id="labs-results">
+        {% if results %}
+          <div class="lab-grid">
+            {% for lab in results %}
+              <article class="lab-card">
+                <div class="lab-card-top">
+                  <span class="lab-kind">{{ lab.get_entity_type_display }}</span>
+                  <span class="verified-label">{{ lab.last_verified|date:"M j, Y" }}</span>
+                </div>
+                <h2><a href="{% url 'lab_detail' lab.pk %}">{{ lab.name }}</a></h2>
+                <p class="lab-unit">
+                  {% if lab.department %}{{ lab.department.name }}{% else %}Department not listed{% endif %}
+                  {% if lab.college %} · {{ lab.college }}{% endif %}
+                </p>
+                {% if lab.description %}
+                  <p class="lab-description">{{ lab.description|truncatewords:30 }}</p>
+                {% else %}
+                  <p class="lab-description lab-muted">No research description was supplied by the checked source.</p>
+                {% endif %}
+                {% if lab.public_affiliations %}
+                  <p class="lab-people">
+                    <span class="prof-label">People</span>
+                    {% for affiliation in lab.public_affiliations %}
+                      {% if affiliation.professor.rank and not affiliation.professor.is_emeritus %}
+                        <a href="{% url 'professor_detail' affiliation.professor.pk %}">{{ affiliation.professor.name }}</a>
+                      {% else %}
+                        {{ affiliation.professor.name }}
+                      {% endif %}
+                      <span class="lab-role">{{ affiliation.get_role_display }}</span>{% if not forloop.last %} · {% endif %}
+                    {% endfor %}
+                  </p>
+                {% endif %}
+                <div class="lab-card-footer">
+                  <div class="lab-card-links">
+                    {% if lab.website %}
+                      <a href="{{ lab.website }}" target="_blank" rel="noopener noreferrer">Official website ↗</a>
+                    {% else %}
+                      <span class="muted small">Website not recorded</span>
+                    {% endif %}
+                    {% if lab.undergraduate_opportunities == "yes" %}
+                      <span class="lab-undergrad">Undergraduate research advertised</span>
+                    {% endif %}
+                  </div>
+                  <a class="lab-detail-link" href="{% url 'lab_detail' lab.pk %}">View record →</a>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">⌕</div>
+            <h3>No research entities match those filters</h3>
+            <p>Try a broader search, another entity type, or clear the department filter.</p>
+            <a class="btn btn-outline-brand" href="{% url 'labs' %}">Clear filters</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <p class="labs-footnote">
+        {% if last_verified %}Directory records last verified {{ last_verified|date:"F j, Y" }}. {% endif %}
+        Only records with explicit public evidence are published. Research centers and institutes are
+        labeled separately from individual laboratories.
+      </p>
+    </section>
+  </div>
+</div>
+{% endblock %}

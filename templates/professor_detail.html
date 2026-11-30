@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% load research_extras %}
+{% block title %}{{ professor.name }} · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="breadcrumb-line">
+    <a href="{% url 'explore' %}">← Back to Explore</a>
+  </div>
+
+  <div class="detail-head">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if active_opportunities %}
+          <span class="status-badge status-active"><span class="dot"></span>Open position</span>
+        {% else %}
+          <span class="status-badge status-profile"><span class="dot"></span>Research profile</span>
+        {% endif %}
+        <span class="small muted">{{ professor.last_verified|verified_label }}</span>
+        {% if professor.is_emeritus %}<span class="chip chip-more">Emeritus</span>{% endif %}
+      </div>
+      <h1>{{ professor.name }}</h1>
+      <p class="prof-line">
+        {% if professor.rank %}<strong>{{ professor.rank }}</strong>{% endif %}
+        {% if professor.title and professor.title != professor.rank %} · {{ professor.title }}{% endif %}
+        {% if professor.admin_title %} · {{ professor.admin_title }}{% endif %}
+        {% if professor.department %} · {{ professor.department.name }}{% endif %}
+        {% if professor.department.college %} · {{ professor.department.college }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <section class="panel detail-panel">
+        <h2>Research</h2>
+        {% if professor.research_summary %}
+          <p>
+            {{ professor.research_summary }}
+            {% if professor.summary_is_ai %}<span class="ai-tag">AI-generated summary from public pages</span>{% endif %}
+          </p>
+        {% elif professor.research_section_text %}
+          <p>{{ professor.research_section_text|truncatewords:120 }}</p>
+        {% else %}
+          <p class="muted">{{ professor.research_evidence_label|default:"No research summary is available from the public source." }}</p>
+        {% endif %}
+
+        {% if interest_tags %}
+          <h3>Research interests and areas</h3>
+          <div class="chip-row">{% for tag in interest_tags %}<span class="chip">{{ tag }}</span>{% endfor %}</div>
+        {% endif %}
+        {% if technology_tags %}
+          <h3>Methods and technologies mentioned</h3>
+          <div class="chip-row">{% for tag in technology_tags %}<span class="chip">{{ tag }}</span>{% endfor %}</div>
+        {% endif %}
+
+        {% if professor.lab_name %}
+          <h3>Laboratory or research group</h3>
+          <p>{{ professor.lab_name }}</p>
+        {% endif %}
+      </section>
+
+      {% if ai_summary and ai_summary.is_complete %}
+        <section class="panel detail-panel" id="ai-summary">
+          <h2>Research summary <span class="ai-tag">AI-generated from public pages</span></h2>
+          <p>{{ ai_summary.summary }}</p>
+          {% if ai_summary.research_areas %}
+            <h3>Main research areas</h3>
+            <div class="chip-row">{% for area in ai_summary.research_areas %}<span class="chip">{{ area }}</span>{% endfor %}</div>
+          {% endif %}
+          {% if ai_summary.technologies %}
+            <h3>Technologies and tools</h3>
+            <div class="chip-row">{% for item in ai_summary.technologies %}<span class="chip">{{ item }}</span>{% endfor %}</div>
+          {% endif %}
+          {% if ai_summary.methods %}
+            <h3>Methods</h3>
+            <div class="chip-row">{% for item in ai_summary.methods %}<span class="chip">{{ item }}</span>{% endfor %}</div>
+          {% endif %}
+          {% if ai_summary.laboratories %}
+            <h3>Laboratories and groups</h3>
+            <p>{{ ai_summary.laboratories|join:", " }}</p>
+          {% endif %}
+          {% if ai_summary.undergraduate_connections %}
+            <h3>Possible undergraduate involvement</h3>
+            <ul class="detail-list">
+              {% for item in ai_summary.undergraduate_connections %}
+                <li>{{ item.text }} <span class="muted small">“{{ item.quote|truncatechars:160 }}”</span></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          <h3>Source evidence</h3>
+          <ul class="detail-list">
+            {% for item in ai_summary.evidence %}
+              <li>
+                “{{ item.quote|truncatechars:240 }}”
+                {% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">source ↗</a>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="muted small mb-0">
+            Generated {{ ai_summary.generated_at|date:"M j, Y" }} with {{ ai_summary.model_name }}
+            from {{ ai_summary.source_character_count }} characters of stored public text.
+            The original scraped fields above are unchanged.
+          </p>
+        </section>
+      {% endif %}
+
+      <section class="panel detail-panel">
+        <h2>Research opportunities</h2>
+        {% for opportunity in published_opportunities %}
+          <div class="review-item">
+            <h3>{{ opportunity.display_title }}</h3>
+            <p>
+              <span class="status-badge {{ opportunity.status_css }}"><span class="dot"></span>{{ opportunity.status_label }}</span>
+              {% if opportunity.deadline %} · Deadline {{ opportunity.deadline|date:"M j, Y" }}{% endif %}
+            </p>
+            {% if opportunity.description %}<p>{{ opportunity.description|truncatewords:45 }}</p>{% endif %}
+            {% if opportunity.requirements %}<p class="small muted">Skills mentioned: {{ opportunity.requirements|truncatechars:220 }}</p>{% endif %}
+            <a class="btn btn-sm {% if opportunity.is_active %}btn-brand{% else %}btn-outline-brand{% endif %}"
+               href="{% url 'opportunity_detail' opportunity.pk %}">View details</a>
+          </div>
+        {% empty %}
+          <p class="muted mb-0">
+            No confirmed undergraduate opening is documented. Research activity alone does not mean this
+            professor is recruiting.
+          </p>
+        {% endfor %}
+      </section>
+
+      <section class="panel detail-panel">
+        <h2>Public links and sources</h2>
+        <table class="meta-table">
+          <tr><td>Official faculty profile</td><td>
+            {% if professor.profile_url %}
+              <a href="{{ professor.profile_url }}" target="_blank" rel="noopener noreferrer">Open ODU profile ↗</a>
+            {% else %}Not recorded{% endif %}
+          </td></tr>
+          {% if professor.personal_website %}
+            <tr><td>Personal website</td><td><a href="{{ professor.personal_website }}" target="_blank" rel="noopener noreferrer">Open website ↗</a></td></tr>
+          {% endif %}
+          {% for link in lab_links %}
+            <tr><td>Laboratory website</td><td><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.url|truncatechars:80 }} ↗</a></td></tr>
+          {% endfor %}
+          {% for link in other_links %}
+            <tr><td>{{ link.get_link_type_display }}</td><td><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.url|truncatechars:80 }} ↗</a></td></tr>
+          {% endfor %}
+          <tr><td>Last verified</td><td>{{ professor.last_verified|date:"F j, Y" }}</td></tr>
+          <tr><td>First recorded</td><td>{{ professor.first_seen|date:"F j, Y" }}</td></tr>
+        </table>
+        {% if source_urls %}
+          <h3>Pages this record came from</h3>
+          <ul class="detail-list">
+            {% for url in source_urls|slice:":8" %}
+              <li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url|truncatechars:100 }}</a></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        <p class="notice mt-3 mb-0">
+          This page reflects information imported from public ODU pages. Missing fields are not filled in
+          with assumptions. Verify details with the faculty member before making plans.
+        </p>
+      </section>
+    </div>
+
+    <aside class="panel aside-card">
+      <span class="status-badge {% if active_opportunities %}status-active{% else %}status-profile{% endif %}">
+        <span class="dot"></span>{% if active_opportunities %}Open position{% else %}Research profile{% endif %}
+      </span>
+      <h2>{% if active_opportunities %}Current opportunity{% else %}Contact and status{% endif %}</h2>
+      <p class="aside-note">
+        {% if active_opportunities %}
+          A public source documents an active opening. Read the details and verify before applying.
+        {% else %}
+          No current opening is confirmed. Research activity alone does not mean this professor is recruiting.
+        {% endif %}
+      </p>
+      {% if professor.email %}
+        <a class="btn btn-outline-brand w-100 mt-2" href="mailto:{{ professor.email }}">Email {{ professor.name }}</a>
+      {% endif %}
+      {% if professor.profile_url %}
+        <a class="btn btn-outline-brand w-100 mt-2" href="{{ professor.profile_url }}" target="_blank" rel="noopener noreferrer">View ODU profile ↗</a>
+      {% endif %}
+      <div class="aside-divider"></div>
+      <h3 class="h6 mb-2">Record details</h3>
+      <div class="contact-row"><span>Department</span><span>{{ professor.department.name|default:"Not listed" }}</span></div>
+      <div class="contact-row"><span>College</span><span>{{ professor.department.college|default:"Not listed" }}</span></div>
+      <div class="contact-row"><span>Rank</span><span>{{ professor.rank|default:"Not verified" }}</span></div>
+      <div class="contact-row"><span>Source</span><span>{% if source_urls %}Public ODU page{% else %}Not recorded{% endif %}</span></div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

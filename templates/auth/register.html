@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Create account · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="auth-shell">
+    <div class="auth-brand">
+      <div>
+        <span class="brand-mark" aria-hidden="true"><span class="brand-mark-top">ODU</span><span class="brand-mark-bottom"></span></span>
+        <h1>Join the research community.</h1>
+        <p>Students explore and apply. Faculty manage postings and review applications in a private inbox.</p>
+      </div>
+      <div class="auth-footer">Your role determines which pages and records you can access.</div>
+    </div>
+    <div class="auth-form-wrap">
+      <h2>Create your account</h2>
+      <p class="auth-sub">Use your university email when possible.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'register' %}" novalidate>
+        {% csrf_token %}
+        <div class="field-wrap">
+          <span class="form-label">I am a</span>
+          <div class="choices">{{ form.role }}</div>
+          {% for error in form.role.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="row g-2">
+          <div class="col-sm-6">{% include "partials/form_field.html" with field=form.first_name %}</div>
+          <div class="col-sm-6">{% include "partials/form_field.html" with field=form.last_name %}</div>
+        </div>
+        {% include "partials/form_field.html" with field=form.email %}
+        {% include "partials/form_field.html" with field=form.username %}
+        <div class="row g-2">
+          <div class="col-sm-6">{% include "partials/form_field.html" with field=form.password1 %}</div>
+          <div class="col-sm-6">{% include "partials/form_field.html" with field=form.password2 %}</div>
+        </div>
+        {% include "partials/form_field.html" with field=form.faculty_code %}
+        <button type="submit" class="btn btn-brand w-100 mt-2">Create account</button>
+      </form>
+
+      <p class="auth-footer-link">
+        Already registered? <a href="{% url 'login' %}">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

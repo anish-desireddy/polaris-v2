@@ -1,0 +1,121 @@
+{% extends "faculty/base.html" %}
+{% load research_extras %}
+{% block title %}Review application · ODU Research Discovery{% endblock %}
+
+{% block workspace %}
+<div class="breadcrumb-line"><a href="{% url 'faculty_applicants' %}">← All applicants</a></div>
+
+<div class="detail-head">
+  <div>
+    <span class="status-badge {{ application.status_css }}"><span class="dot"></span>{{ application.get_status_display }}</span>
+    <h1>{{ application.student.display_name }}</h1>
+    <p class="prof-line">
+      Applied to {{ application.opportunity.display_title }} · {{ application.submitted_at|date:"F j, Y" }}
+    </p>
+  </div>
+  <a class="btn btn-outline-brand" href="{% url 'faculty_opportunity_applicants' application.opportunity.pk %}">All applicants for this posting</a>
+</div>
+
+<div class="detail-two-col">
+  <div class="detail-main">
+    <section class="panel detail-panel">
+      <h2>Student profile</h2>
+      {% if student_profile %}
+        <table class="meta-table">
+          <tr><td>Name</td><td>{{ application.student.display_name }}</td></tr>
+          <tr><td>Major</td><td>{{ student_profile.major|default:"Not provided" }}</td></tr>
+          <tr><td>Academic year</td><td>{{ student_profile.get_academic_year_display|default:"Not provided" }}</td></tr>
+          <tr><td>Department</td><td>{{ student_profile.department.name|default:"Not provided" }}</td></tr>
+          <tr><td>University email</td><td><a href="mailto:{{ application.student.email }}">{{ application.student.email }}</a></td></tr>
+          <tr><td>Research interests</td><td>{{ student_profile.research_interests|default:"Not provided"|linebreaksbr }}</td></tr>
+          <tr><td>Skills</td><td>{{ student_profile.skills|default:"Not provided"|linebreaksbr }}</td></tr>
+          <tr><td>Biography</td><td>{{ student_profile.bio|default:"Not provided"|linebreaksbr }}</td></tr>
+          <tr><td>Portfolio</td><td>
+            {% if application.portfolio_url %}<a href="{{ application.portfolio_url }}" target="_blank" rel="noopener noreferrer">{{ application.portfolio_url }}</a>{% else %}Not provided{% endif %}
+          </td></tr>
+          {% if student_profile.linkedin_url %}<tr><td>LinkedIn</td><td><a href="{{ student_profile.linkedin_url }}" target="_blank" rel="noopener noreferrer">Profile ↗</a></td></tr>{% endif %}
+          {% if student_profile.github_url %}<tr><td>GitHub</td><td><a href="{{ student_profile.github_url }}" target="_blank" rel="noopener noreferrer">Profile ↗</a></td></tr>{% endif %}
+        </table>
+      {% else %}
+        <p class="muted">This student has no profile details.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel detail-panel">
+      <h2>Application</h2>
+      <h3>Message from the student</h3>
+      <p>{% if application.message %}{{ application.message|linebreaksbr }}{% else %}<span class="muted">No message provided.</span>{% endif %}</p>
+
+      {% if application.answer_items %}
+        <h3>Answers to your questions</h3>
+        {% for item in application.answer_items %}
+          <div class="answer-block">
+            <div class="answer-question">{{ item.question }}</div>
+            <div class="answer-text">{{ item.answer|linebreaksbr }}</div>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <h3>Resume</h3>
+      {% if application.resume %}
+        <p>
+          <a class="btn btn-outline-brand btn-sm" href="{% url 'download_resume' application.resume.pk %}">Download {{ application.resume.original_name }}</a>
+          <span class="small muted ms-2">{{ application.resume.pretty_size }} · PDF</span>
+        </p>
+      {% else %}
+        <p class="muted">No resume was attached.</p>
+      {% endif %}
+    </section>
+
+    {% if ranking %}
+      <section class="panel detail-panel">
+        <h2>AI-assisted comparison</h2>
+        <div class="ranking-chip-row">
+          <span class="ranking-score">{{ ranking.score }}<small>/100</small></span>
+          <span class="ranking-meta">
+            {% if ranking.method == 'ai' %}AI-assisted comparison{% else %}Keyword comparison (AI unavailable){% endif %}
+            {% if ranking.rank %}· rank {{ ranking.rank }}{% endif %}
+          </span>
+        </div>
+        {% if ranking.rationale %}<p>{{ ranking.rationale }}</p>{% endif %}
+        {% if ranking.strengths %}<h3>Relevant strengths</h3>
+          <ul class="ranking-list">{% for strength in ranking.strengths %}<li class="positive">✓ {{ strength }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if ranking.gaps %}<h3>Missing or unstated qualifications</h3>
+          <ul class="ranking-list">{% for gap in ranking.gaps %}<li class="negative">! {{ gap }}</li>{% endfor %}</ul>
+        {% endif %}
+        <p class="small muted mb-0">
+          This compares stated facts to this opportunity only. It is not an assessment of the
+          student's worth and never changes their status automatically.
+        </p>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="panel aside-card">
+    <h2 class="h6">Update status</h2>
+    <form method="post" action="{% url 'faculty_application_status' application.pk %}">
+      {% csrf_token %}
+      {% include "partials/form_field.html" with field=form.status %}
+      {% include "partials/form_field.html" with field=form.faculty_note %}
+      <button type="submit" class="btn btn-brand w-100">Save status</button>
+    </form>
+    <p class="small muted mt-2 mb-0">
+      Changing the status prepares an internal notification for the student. No email is sent.
+    </p>
+    <div class="aside-divider"></div>
+    <h2 class="h6">Delivery</h2>
+    {% if delivery %}
+      <p class="small muted mb-1">{{ delivery.get_provider_display }} · {{ delivery.get_status_display }}</p>
+      <p class="small muted mb-0">{{ delivery.detail }}</p>
+    {% else %}
+      <p class="small muted mb-0">No delivery record.</p>
+    {% endif %}
+    <div class="aside-divider"></div>
+    <p class="small muted mb-0">
+      This application is private to you and platform administrators. Do not forward the
+      student's resume without their consent.
+    </p>
+  </aside>
+</div>
+{% endblock %}

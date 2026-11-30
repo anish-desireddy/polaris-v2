@@ -1,0 +1,77 @@
+{% load research_extras %}
+<article class="opp-card {{ opportunity.status_css }}" data-href="{% url 'opportunity_detail' opportunity.pk %}">
+  <div class="opp-card-top">
+    <span class="status-badge {{ opportunity.status_css }}">
+      <span class="dot" aria-hidden="true"></span>{{ opportunity.status_label }}
+    </span>
+    {% if opportunity.confidence is not None %}
+      <span class="evidence-score" title="Strength of the public evidence, not your chance of acceptance">
+        Evidence {{ opportunity.confidence }}/100
+      </span>
+    {% endif %}
+  </div>
+
+  <div class="opp-identity">
+    <span class="avatar">{{ opportunity.professor.name|initials }}</span>
+    <div class="opp-identity-copy">
+      <h3 class="opp-name">
+        <a href="{% url 'opportunity_detail' opportunity.pk %}">{{ opportunity.professor.name }}</a>
+      </h3>
+      <p class="opp-lab">
+        {% firstof opportunity.laboratory.name opportunity.professor.lab_name "Laboratory not publicly confirmed" %}
+      </p>
+    </div>
+  </div>
+
+  <p class="opp-dept">
+    {% firstof opportunity.department.name opportunity.professor.department.name "Department not listed" %}
+  </p>
+
+  {% if opportunity.title %}
+    <p class="opp-title">{{ opportunity.title }}</p>
+  {% endif %}
+
+  {% with summary=opportunity.description|default:opportunity.professor.research_summary %}
+    {% if summary %}
+      <p class="opp-summary">{{ summary|truncatewords:30 }}</p>
+    {% else %}
+      <p class="opp-summary muted">No research description is available from the public source.</p>
+    {% endif %}
+  {% endwith %}
+
+  {% with tags=opportunity.professor.interest_terms %}
+    {% if tags %}
+      <div class="chip-row">
+        {% for tag in tags|slice:":3" %}<span class="chip">{{ tag }}</span>{% endfor %}
+        {% if tags|length > 3 %}<span class="chip chip-more">+{{ tags|length|add:"-3" }}</span>{% endif %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if opportunity.requirements %}
+    <p class="opp-detail"><span>Skills mentioned</span> {{ opportunity.requirements|truncatewords:12 }}</p>
+  {% endif %}
+  {% if opportunity.application_instructions %}
+    <p class="opp-detail"><span>How to apply</span> {{ opportunity.application_instructions|truncatewords:10 }}</p>
+  {% endif %}
+  {% if opportunity.deadline %}
+    <p class="opp-detail"><span>Deadline</span> {{ opportunity.deadline|date:"M j, Y" }}</p>
+  {% endif %}
+  {% if opportunity.compensation_label %}
+    <p class="opp-detail"><span>Compensation</span> {{ opportunity.compensation_label }}</p>
+  {% endif %}
+
+  <div class="opp-card-footer">
+    <div class="opp-source">
+      <span class="verified-label">{{ opportunity.last_verified|verified_label }}</span>
+      {% if opportunity.source_url %}
+        <a href="{{ opportunity.source_url }}" target="_blank" rel="noopener noreferrer" class="source-link">Public source ↗</a>
+      {% else %}
+        <span class="muted small">Source not recorded</span>
+      {% endif %}
+    </div>
+    <a class="btn btn-sm {% if opportunity.can_apply %}btn-brand{% else %}btn-outline-brand{% endif %}" href="{% url 'opportunity_detail' opportunity.pk %}">
+      {% if opportunity.can_apply %}View &amp; apply{% else %}View details{% endif %}
+    </a>
+  </div>
+</article>

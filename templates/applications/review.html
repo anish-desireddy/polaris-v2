@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Review application · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="breadcrumb-line"><a href="{% url 'opportunity_detail' opportunity.pk %}">← Back to opportunity</a></div>
+
+  <div class="steps" aria-label="Application progress">
+    <span class="step done"><span class="step-num">✓</span>Your details</span>
+    <span class="step-line"></span>
+    <span class="step active"><span class="step-num">2</span>Review</span>
+    <span class="step-line"></span>
+    <span class="step"><span class="step-num">3</span>Submitted</span>
+  </div>
+
+  <div class="detail-two-col">
+    <div class="panel form-panel">
+      <h1 class="h4 mb-1">Review before submitting</h1>
+      <p class="small muted mb-4">Confirm that the information below is accurate. You can still go back and edit it.</p>
+
+      <table class="meta-table">
+        <tr><td>Opportunity</td><td>{{ opportunity.display_title }}</td></tr>
+        <tr><td>Professor</td><td>{{ opportunity.professor.name }}</td></tr>
+        <tr><td>Laboratory</td><td>{% firstof opportunity.laboratory.name opportunity.professor.lab_name "Not confirmed" %}</td></tr>
+        <tr><td>Resume</td><td>{% if resume %}{{ resume.original_name }} ({{ resume.pretty_size }}){% else %}No resume selected{% endif %}</td></tr>
+        <tr><td>Portfolio</td><td>{{ draft.portfolio_url|default:"Not provided" }}</td></tr>
+        <tr><td>Message</td><td>{% if draft.message %}{{ draft.message|linebreaksbr }}{% else %}No message provided{% endif %}</td></tr>
+        {% for question, answer in draft.answers.items %}
+          <tr><td>{{ question }}</td><td>{{ answer|linebreaksbr }}</td></tr>
+        {% endfor %}
+      </table>
+
+      {% if not resume %}
+        <div class="notice notice-warn mt-3">
+          No resume is attached. Go back and upload or select one before submitting.
+        </div>
+      {% endif %}
+
+      <form method="post" class="mt-3">
+        {% csrf_token %}
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" value="on" id="confirm-application" name="confirm" required>
+          <label class="form-check-label small" for="confirm-application">
+            I confirm that the application information is accurate and that this resume may be
+            shared with this faculty member.
+          </label>
+        </div>
+        <div class="notice mb-3">
+          No email will be sent. The application is delivered to the faculty member's private
+          on-platform inbox, where they can review your profile and resume.
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-brand" {% if not resume %}disabled{% endif %}>Confirm and submit application</button>
+          <a class="btn btn-ghost" href="{% url 'apply' opportunity.pk %}">Edit details</a>
+        </div>
+      </form>
+    </div>
+
+    <aside class="panel aside-card">
+      <span class="status-badge status-active"><span class="dot"></span>Active opening</span>
+      <h2>{{ opportunity.professor.name }}</h2>
+      <p class="small muted">
+        {% if opportunity.professor.research_summary %}
+          {{ opportunity.professor.research_summary|truncatewords:40 }}
+        {% else %}
+          Research summary not available.
+        {% endif %}
+      </p>
+      <div class="aside-divider"></div>
+      <p class="small muted mb-0">
+        Submitting creates a permanent record in your application history. Duplicate applications
+        to the same opportunity are not allowed.
+      </p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

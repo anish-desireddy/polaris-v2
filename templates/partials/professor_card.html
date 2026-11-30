@@ -1,0 +1,95 @@
+{% load research_extras %}
+<article class="prof-card">
+  <div class="prof-card-top">
+    {% if professor.active_opportunity %}
+      <span class="status-badge status-active"><span class="dot" aria-hidden="true"></span>Open position</span>
+    {% elif professor.primary_opportunity %}
+      <span class="status-badge status-potential"><span class="dot" aria-hidden="true"></span>{{ professor.primary_opportunity.status_label }}</span>
+    {% else %}
+      <span class="status-badge status-profile"><span class="dot" aria-hidden="true"></span>Research profile</span>
+    {% endif %}
+    <span class="verified-label">{{ professor.last_verified|verified_label }}</span>
+  </div>
+
+  <div class="prof-identity">
+    <span class="avatar">{{ professor.name|initials }}</span>
+    <div class="prof-identity-copy">
+      <h3 class="prof-name">
+        <a href="{% url 'professor_detail' professor.pk %}">{{ professor.name }}</a>
+      </h3>
+      <p class="prof-title">{{ professor.rank|default:professor.title }}</p>
+      {% if professor.title and professor.title != professor.rank %}
+        <p class="prof-role">{{ professor.title }}</p>
+      {% endif %}
+      {% if professor.admin_title %}<p class="prof-role">Administrative role: {{ professor.admin_title }}</p>{% endif %}
+      {% if professor.is_emeritus %}<span class="chip chip-more">Emeritus</span>{% endif %}
+      <p class="prof-dept">
+        {% if professor.department %}
+          {{ professor.department.name }}{% if professor.department.college %} · {{ professor.department.college }}{% endif %}
+        {% else %}
+          Department not listed
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if professor.lab_name %}
+    <p class="prof-lab"><span class="prof-label">Laboratory</span> {{ professor.lab_name }}</p>
+  {% endif %}
+
+  {% if professor.research_summary %}
+    <p class="prof-summary">{{ professor.research_summary|truncatewords:34 }}</p>
+    {% if professor.summary_is_ai %}
+      <p class="ai-note">AI-generated summary of public source material</p>
+    {% endif %}
+  {% else %}
+    <p class="prof-summary prof-muted">{{ professor.research_evidence_label|default:"No research summary is available from the public source." }}</p>
+  {% endif %}
+
+  {% with topics=professor.topic_terms %}
+    {% if topics %}
+      <div class="chip-row">
+        {% for topic in topics|slice:":4" %}<span class="chip">{{ topic }}</span>{% endfor %}
+        {% if topics|length > 4 %}<span class="chip chip-more">+{{ topics|length|add:"-4" }}</span>{% endif %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if professor.active_opportunity %}
+    {% with opening=professor.active_opportunity %}
+      <div class="prof-opening">
+        {% if opening.title %}<p class="prof-opening-title">{{ opening.title }}</p>{% endif %}
+        <ul class="prof-opening-meta">
+          {% if opening.deadline %}<li><span>Deadline</span>{{ opening.deadline|date:"M j, Y" }}</li>{% endif %}
+          {% if opening.compensation_label %}<li><span>Compensation</span>{{ opening.compensation_label }}</li>{% endif %}
+          {% if opening.requirements %}<li><span>Skills mentioned</span>{{ opening.requirements|truncatewords:10 }}</li>{% endif %}
+        </ul>
+      </div>
+    {% endwith %}
+  {% else %}
+    <p class="prof-note">
+      No confirmed undergraduate opening is documented. Research activity alone does not mean this
+      professor is recruiting.
+    </p>
+  {% endif %}
+
+  <div class="prof-footer">
+    <div class="prof-links">
+      {% if professor.profile_url %}<a href="{{ professor.profile_url }}" target="_blank" rel="noopener noreferrer">Faculty profile ↗</a>{% endif %}
+      {% if professor.explore_website_url %}
+        <a class="chip" href="{{ professor.explore_website_url }}" target="_blank" rel="noopener noreferrer">{{ professor.explore_website_label }} ↗</a>
+      {% endif %}
+      {% if not professor.profile_url and not professor.explore_website_url %}
+        <span class="muted small">No public profile link recorded</span>
+      {% endif %}
+      <span class="muted small">Exact rank: {{ professor.rank|default:"Not verified" }}</span>
+      <span class="muted small">Record updated {{ professor.updated_at|date:"M j, Y" }}</span>
+    </div>
+    {% if professor.primary_opportunity %}
+      <a class="btn btn-sm {% if professor.active_opportunity %}btn-brand{% else %}btn-outline-brand{% endif %}"
+         href="{% url 'opportunity_detail' professor.primary_opportunity.pk %}">
+        {% if professor.active_opportunity %}View &amp; apply{% else %}View details{% endif %}
+      </a>
+    {% endif %}
+  </div>
+</article>

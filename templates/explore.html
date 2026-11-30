@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Explore research opportunities · ODU Research Discovery{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/explore.css' %}">{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <header class="explore-head">
+    <div>
+      <span class="eyebrow">Research directory</span>
+      <h1>Explore Research Opportunities</h1>
+      <p>
+        Browse research faculty from the official ODU directories. Confirmed openings are labeled
+        clearly; every other card is a research profile with no documented opening.
+      </p>
+    </div>
+    <div class="explore-head-stats">
+      <span class="small muted d-block">Showing</span>
+      <strong id="result-summary">{{ result_count }} faculty profile{{ result_count|pluralize }}</strong>
+      <span class="small muted d-block">{{ opening_count }} active opening{{ opening_count|pluralize }}</span>
+    </div>
+  </header>
+
+  <form id="explore-form" class="panel explore-search" action="{% url 'explore' %}" method="get" role="search">
+    <input type="hidden" name="department" value="{{ selected_department }}">
+    <div class="explore-search-row">
+      <div class="search-field">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <label class="visually-hidden" for="research-search">Search research</label>
+        <input id="research-search" type="search" name="q" value="{{ query }}"
+               placeholder="Professor, research area, laboratory, or keyword">
+      </div>
+      <button class="btn btn-brand px-4" type="submit">Search</button>
+    </div>
+
+    <div class="explore-controls">
+      <label class="explore-control">
+        <span>College or school</span>
+        <select class="form-select" name="college">
+          <option value="">All colleges</option>
+          {% for item in colleges %}
+            <option value="{{ item.name }}" {% if item.selected %}selected{% endif %}>{{ item.name }} ({{ item.count }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="explore-control">
+        <span>Opportunity</span>
+        <select class="form-select" name="status">
+          {% for value, label in status_filters %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="explore-control">
+        <span>Sort by</span>
+        <select class="form-select" name="sort">
+          {% for value, label in sort_options %}
+            <option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="explore-control explore-checkbox">
+        <span>Emeritus</span>
+        <input type="checkbox" name="emeritus" value="1" {% if show_emeritus %}checked{% endif %} onchange="this.form.submit()">
+        <span class="muted small">Show emeritus faculty</span>
+      </label>
+      <a class="btn btn-ghost btn-sm explore-reset" href="{% url 'explore' %}">Reset filters</a>
+    </div>
+  </form>
+
+  <div class="explore-layout">
+    <aside class="panel explore-sidebar" aria-label="Filter by department">
+      <div class="explore-sidebar-head">
+        <h2>Departments</h2>
+        <span class="muted small">{{ total_faculty }} faculty</span>
+      </div>
+      <a class="dept-all {% if not selected_department %}active{% endif %}"
+         href="?{% if qs_no_department %}{{ qs_no_department }}{% endif %}">
+        All departments <span class="dept-count">{{ total_faculty }}</span>
+      </a>
+
+      {% for group in college_groups %}
+        <details class="dept-group" {% if group.has_selected or not selected_department and forloop.first %}open{% endif %}>
+          <summary>
+            <span class="dept-college">{{ group.college }}</span>
+            <span class="dept-count">{{ group.count }}</span>
+          </summary>
+          <ul class="dept-list">
+            {% for department in group.departments %}
+              <li>
+                <a class="{% if selected_department == department.pk|stringformat:'s' %}active{% endif %}"
+                   href="?department={{ department.pk }}{% if qs_no_department %}&{{ qs_no_department }}{% endif %}">
+                  <span class="dept-name">{{ department.name }}</span>
+                  <span class="dept-count">{{ department.faculty_count }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </details>
+      {% empty %}
+        <p class="muted small mb-0">
+          No departments with eligible faculty yet. Run the scraper from the admin console to fill the directory.
+        </p>
+      {% endfor %}
+    </aside>
+
+    <section class="explore-main">
+      {% if selected_department_obj or selected_college or query or status_filter != "all" or show_emeritus %}
+        <div class="active-filters" aria-label="Active filters">
+          {% if selected_department_obj %}
+            <a class="filter-chip" href="?{% if qs_no_department %}{{ qs_no_department }}{% endif %}">
+              {{ selected_department_obj.name }} <span aria-hidden="true">×</span>
+            </a>
+          {% endif %}
+          {% if selected_college %}
+            <a class="filter-chip" href="?{% if qs_no_college %}{{ qs_no_college }}{% endif %}">
+              {{ selected_college }} <span aria-hidden="true">×</span>
+            </a>
+          {% endif %}
+          {% if status_filter != "all" %}
+            <a class="filter-chip" href="?{% if qs_no_status %}{{ qs_no_status }}{% endif %}">
+              {{ status_label }} <span aria-hidden="true">×</span>
+            </a>
+          {% endif %}
+          {% if query %}
+            <a class="filter-chip" href="?{% if qs_no_query %}{{ qs_no_query }}{% endif %}">
+              “{{ query }}” <span aria-hidden="true">×</span>
+            </a>
+          {% endif %}
+          {% if show_emeritus %}
+            <a class="filter-chip" href="?{% if qs_toggle_emeritus %}{{ qs_toggle_emeritus }}{% endif %}">
+              Emeritus included <span aria-hidden="true">×</span>
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div id="results" aria-live="polite">
+        {% include "partials/professor_grid.html" %}
+      </div>
+    </section>
+  </div>
+
+  <div class="notice mt-4">
+    <strong>How to read these cards.</strong>
+    <span class="ms-1">
+      “Active opening” means a public source confirms an opening or explicitly invites applications.
+      “Research profile” means research is documented but no current undergraduate opening has been confirmed —
+      absence of a posting does not mean a professor is unavailable. Summaries marked AI-generated are compiled
+      from public pages, not written by the professor. Always confirm details with the faculty member.
+    </span>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}My applications · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <span class="eyebrow">Student records</span>
+      <h1>My applications</h1>
+      <p>Every application you submit through the platform, with its current status.</p>
+    </div>
+    <a class="btn btn-brand" href="{% url 'explore' %}">Find research</a>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <span class="chip chip-accent">Submitted {{ counts.submitted|default:0 }}</span>
+    <span class="chip">Under review {{ counts.under_review|default:0 }}</span>
+    <span class="chip">Accepted {{ counts.accepted|default:0 }}</span>
+    <span class="chip">Rejected {{ counts.rejected|default:0 }}</span>
+  </div>
+
+  {% if applications %}
+    <div class="panel">
+      {% for application in applications %}
+        <div class="application-card">
+          <div class="application-main">
+            <h3>{{ application.opportunity.display_title }}</h3>
+            <p>
+              {{ application.professor.name }}
+              {% if application.opportunity.laboratory %} · {{ application.opportunity.laboratory.name }}{% endif %}
+              · submitted {{ application.submitted_at|date:"M j, Y" }}
+            </p>
+          </div>
+          <div class="application-side">
+            <span class="status-badge {{ application.status_css }}"><span class="dot"></span>{{ application.get_status_display }}</span>
+            <a class="btn btn-sm btn-outline-brand" href="{% url 'application_detail' application.pk %}">View</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" aria-hidden="true">▤</div>
+      <h3>No applications yet</h3>
+      <p>Explore documented openings and apply with your profile and resume. Potential labs can be contacted directly.</p>
+      <a class="btn btn-brand" href="{% url 'explore' %}">Explore research</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

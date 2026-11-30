@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page not found · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell" style="max-width: 620px;">
+  <div class="panel panel-pad text-center" style="margin-top: 3rem;">
+    <span class="status-badge status-expired"><span class="dot"></span>404</span>
+    <h1 class="h3 mt-3">We could not find that page</h1>
+    <p class="muted">The record may have been removed or the link may be incorrect.</p>
+    <a class="btn btn-brand" href="{% url 'explore' %}">Explore research</a>
+  </div>
+</div>
+{% endblock %}

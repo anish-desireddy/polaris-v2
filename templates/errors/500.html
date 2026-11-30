@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell" style="max-width: 620px;">
+  <div class="panel panel-pad text-center" style="margin-top: 3rem;">
+    <span class="status-badge status-expired"><span class="dot"></span>500</span>
+    <h1 class="h3 mt-3">Something went wrong</h1>
+    <p class="muted">The error has been logged. Please try again, and contact the administrator if the problem continues.</p>
+    <a class="btn btn-brand" href="{% url 'home' %}">Return home</a>
+  </div>
+</div>
+{% endblock %}

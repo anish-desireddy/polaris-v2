@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ lab.name }} · ODU Research Discovery{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/labs.css' %}">{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="breadcrumb-line">
+    <a href="{% url 'labs' %}">← Back to Explore Labs</a>
+  </div>
+
+  <div class="detail-head lab-detail-head">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="lab-kind">{{ lab.get_entity_type_display }}</span>
+        <span class="status-badge status-profile"><span class="dot" aria-hidden="true"></span>Verified</span>
+        <span class="small muted">Last verified {{ lab.last_verified|date:"F j, Y" }}</span>
+      </div>
+      <h1>{{ lab.name }}</h1>
+      <p class="prof-line">
+        {% if lab.department %}{{ lab.department.name }}{% endif %}
+        {% if lab.college %} · {{ lab.college }}{% endif %}
+      </p>
+    </div>
+    {% if lab.website %}
+      <a class="btn btn-brand" href="{{ lab.website }}" target="_blank" rel="noopener noreferrer">Official website ↗</a>
+    {% endif %}
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <section class="panel detail-panel">
+        <h2>Research focus</h2>
+        {% if lab.description %}
+          <p>{{ lab.description }}</p>
+        {% else %}
+          <p class="muted mb-0">The checked sources did not provide a research description for this entity.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel detail-panel">
+        <h2>People and affiliations</h2>
+        {% if affiliations %}
+          <div class="affiliation-list">
+            {% for affiliation in affiliations %}
+              <article class="affiliation-card">
+                <div>
+                  <h3>
+                    {% if affiliation.professor.rank and not affiliation.professor.is_emeritus %}
+                      <a href="{% url 'professor_detail' affiliation.professor.pk %}">{{ affiliation.professor.name }}</a>
+                    {% else %}
+                      {{ affiliation.professor.name }}
+                    {% endif %}
+                  </h3>
+                  <p class="affiliation-role">{{ affiliation.get_role_display }}{% if affiliation.is_primary %} · Primary contact{% endif %}</p>
+                  {% if affiliation.professor.title %}<p class="affiliation-title">{{ affiliation.professor.title }}</p>{% endif %}
+                  {% if affiliation.professor.department %}<p class="affiliation-title">{{ affiliation.professor.department.name }}</p>{% endif %}
+                  {% if affiliation.evidence %}<p class="affiliation-evidence">{{ affiliation.evidence|truncatewords:24 }}</p>{% endif %}
+                </div>
+                {% if affiliation.professor.rank and not affiliation.professor.is_emeritus %}
+                  <a class="btn btn-sm btn-outline-brand" href="{% url 'professor_detail' affiliation.professor.pk %}">Polaris profile</a>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted mb-0">No verified professor affiliation is recorded for this entity.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel detail-panel">
+        <h2>Undergraduate research</h2>
+        {% if lab.undergraduate_opportunities == "yes" %}
+          <p><span class="lab-undergrad">Explicitly advertised</span></p>
+          {% if lab.undergraduate_note %}<p>{{ lab.undergraduate_note }}</p>{% endif %}
+        {% elif lab.undergraduate_opportunities == "no" %}
+          <p><span class="lab-undergrad lab-undergrad-no">Explicitly not available</span></p>
+          {% if lab.undergraduate_note %}<p>{{ lab.undergraduate_note }}</p>{% endif %}
+        {% else %}
+          <p class="muted mb-0">
+            The checked sources did not explicitly advertise or rule out undergraduate research
+            opportunities. Absence of a statement is not a “no”; confirm with the lab directly.
+          </p>
+        {% endif %}
+      </section>
+
+      {% if evidence %}
+        <section class="panel detail-panel">
+          <h2>Source evidence</h2>
+          <ul class="lab-evidence-list">
+            {% for item in evidence %}
+              <li>
+                <span class="lab-evidence-claim">{{ item.claim }}</span>
+                {% if item.quote %}<q>{{ item.quote|truncatechars:240 }}</q>{% endif %}
+                {% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">source ↗</a>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="panel aside-card">
+      <span class="lab-kind">{{ lab.get_entity_type_display }}</span>
+      <h2>Record details</h2>
+      <div class="contact-row"><span>Department</span><span>{{ lab.department.name|default:"Not listed" }}</span></div>
+      <div class="contact-row"><span>College / division</span><span>{{ lab.college|default:"Not listed" }}</span></div>
+      <div class="contact-row"><span>Verification</span><span>Verified from public source</span></div>
+      <div class="contact-row"><span>Last verified</span><span>{{ lab.last_verified|date:"M j, Y" }}</span></div>
+      {% if lab.undergraduate_opportunities == "yes" %}
+        <div class="contact-row"><span>Undergraduate</span><span>Explicitly advertised</span></div>
+      {% endif %}
+      <div class="aside-divider"></div>
+      {% if lab.website %}
+        <a class="btn btn-outline-brand w-100" href="{{ lab.website }}" target="_blank" rel="noopener noreferrer">Visit official website ↗</a>
+      {% endif %}
+      {% if affiliations %}
+        <a class="btn btn-outline-brand w-100 mt-2" href="{% url 'labs' %}?department={{ lab.department_id }}">More in this department</a>
+      {% endif %}
+      <p class="aside-note mt-3 mb-0">
+        This record is built from public ODU sources. Confirm current activity and opportunities
+        with the lab or faculty member.
+      </p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

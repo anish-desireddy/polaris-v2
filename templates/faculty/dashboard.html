@@ -1,0 +1,218 @@
+{% extends "faculty/base.html" %}
+{% load research_extras %}
+{% block title %}Professor dashboard · ODU Research Discovery{% endblock %}
+
+{% block workspace %}
+<div class="workspace-head">
+  <div>
+    <span class="eyebrow">Professor workspace</span>
+    <h1>Your research profile and opportunities</h1>
+    <p>
+      Collected automatically from ODU public directories
+      {% if professor.last_verified %}· last checked {{ professor.last_verified|date:"F j, Y" }}{% endif %}.
+      You can update anything here and the student-facing listing changes with it.
+    </p>
+  </div>
+  <div class="workspace-head-actions">
+    <a class="btn btn-outline-brand" href="{% url 'faculty_opportunity_new' %}">New opportunity</a>
+    <a class="btn btn-brand" href="{% url 'faculty_profile' %}">Edit profile</a>
+  </div>
+</div>
+
+{% if not professors %}
+  <div class="notice notice-warn mb-3">
+    <strong>No scraped ODU profile is linked yet.</strong>
+    When the scraper finds a directory entry whose university email matches your account,
+    your profile and research findings appear here automatically. You can still create
+    opportunities now.
+  </div>
+{% endif %}
+
+<div class="stat-grid">
+  <div class="stat-card green">
+    <div class="stat-value">{{ published_opportunities|length }}</div>
+    <div class="stat-label">Published opportunities</div>
+    <div class="stat-hint">Visible to students right now</div>
+  </div>
+  <div class="stat-card navy">
+    <div class="stat-value">{{ opportunity_count }}</div>
+    <div class="stat-label">Total listings</div>
+    <div class="stat-hint">{{ scraped_count }} collected by the scraper</div>
+  </div>
+  <div class="stat-card gold">
+    <div class="stat-value">{{ application_count }}</div>
+    <div class="stat-label">Applications received</div>
+    <a class="stat-hint d-inline-block" href="{% url 'faculty_applicants' %}">Review applicants →</a>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ under_review }}</div>
+    <div class="stat-label">Awaiting your review</div>
+    <div class="stat-hint">Submitted or under review</div>
+  </div>
+</div>
+
+{% if pending_updates %}
+  <div class="panel panel-pad mb-3 scraped-update-panel">
+    <div class="panel-header">
+      <div>
+        <h2>New information found by the scraper</h2>
+        <p>These fields were changed by you, so the scraper did not overwrite them. Accept or dismiss each update.</p>
+      </div>
+      <span class="chip chip-accent">{{ pending_updates|length }} to review</span>
+    </div>
+    {% for update in pending_updates %}
+      <div class="scraped-update-item">
+        <div style="min-width:0;">
+          <div class="update-label">{{ update.label|default:update.field }}</div>
+          <div class="update-compare">
+            <span class="update-current">{{ update.current|default:"(empty)"|truncatechars:120 }}</span>
+            <span class="update-arrow" aria-hidden="true">→</span>
+            <span class="update-scraped">{{ update.scraped|truncatechars:160 }}</span>
+          </div>
+          {% if update.source_url %}
+            <a class="small" href="{{ update.source_url }}" target="_blank" rel="noopener noreferrer">Public source ↗</a>
+          {% endif %}
+        </div>
+        <div class="d-flex gap-1">
+          <form method="post" action="{% url 'faculty_scraped_update' %}">
+            {% csrf_token %}
+            <input type="hidden" name="field" value="{{ update.field }}">
+            <button type="submit" name="action" value="accept" class="btn btn-sm btn-brand">Use new value</button>
+          </form>
+          <form method="post" action="{% url 'faculty_scraped_update' %}">
+            {% csrf_token %}
+            <input type="hidden" name="field" value="{{ update.field }}">
+            <button type="submit" name="action" value="dismiss" class="btn btn-sm btn-ghost">Dismiss</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="workspace-columns">
+  <div>
+    <section class="panel panel-pad mb-3">
+      <div class="panel-header">
+        <div>
+          <h2>Your faculty profile</h2>
+          <p>Scraped from public ODU pages; editable by you.</p>
+        </div>
+        <a class="btn btn-sm btn-outline-brand" href="{% url 'faculty_profile' %}">Edit</a>
+      </div>
+      <table class="meta-table">
+        <tr><td>Name</td><td>{{ professor.name|default:user.display_name }}</td></tr>
+        <tr><td>Academic title</td><td>{{ professor.title|default:"Not listed" }}</td></tr>
+        <tr><td>College</td><td>{{ professor.department.college|default:"Not listed" }}</td></tr>
+        <tr><td>Department</td><td>{{ professor.department.name|default:"Not listed" }}</td></tr>
+        <tr><td>University email</td><td>
+          {% if professor.email %}<a href="mailto:{{ professor.email }}">{{ professor.email }}</a>{% else %}Not published{% endif %}
+        </td></tr>
+        <tr><td>Laboratory</td><td>{{ professor.lab_name|default:"Not listed" }}</td></tr>
+        <tr><td>Research interests</td><td>{{ professor.research_interests|default:"Not listed"|truncatechars:180 }}</td></tr>
+        <tr><td>Research summary</td><td>{{ professor.research_summary|default:"Not listed"|truncatechars:260 }}</td></tr>
+        <tr><td>Official profile</td><td>
+          {% if professor.profile_url %}
+            <a href="{{ professor.profile_url }}" target="_blank" rel="noopener noreferrer">Public page ↗</a>
+          {% else %}Not recorded{% endif %}
+        </td></tr>
+        <tr><td>Last checked</td><td>{{ professor.last_verified|date:"F j, Y" }}</td></tr>
+      </table>
+      {% if professor.source_urls %}
+        <p class="small muted mt-2 mb-0">Sources: {{ professor.source_urls|length }} public page(s) recorded.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel panel-pad">
+      <div class="panel-header">
+        <div>
+          <h2>Research opportunities</h2>
+          <p>Everything students can currently see, plus your drafts.</p>
+        </div>
+        <a class="btn btn-sm btn-outline-brand" href="{% url 'faculty_opportunities' %}">Manage all</a>
+      </div>
+      {% for opportunity in opportunities|slice:":5" %}
+        <div class="opportunity-row">
+          <div style="min-width:0;">
+            <a class="opportunity-row-title" href="{% url 'opportunity_detail' opportunity.pk %}">{{ opportunity.display_title }}</a>
+            <div class="small muted">
+              {{ opportunity.get_origin_display }}
+              {% if opportunity.deadline %} · deadline {{ opportunity.deadline|date:"M j, Y" }}{% endif %}
+              · {{ opportunity.applications.count }} applicant{{ opportunity.applications.count|pluralize }}
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="status-badge {{ opportunity.publication_css }}"><span class="dot"></span>{{ opportunity.publication_label }}</span>
+            <a class="btn btn-sm btn-outline-brand" href="{% url 'faculty_opportunity_edit' opportunity.pk %}">Edit</a>
+          </div>
+        </div>
+      {% empty %}
+        <p class="small muted mb-0">
+          No opportunities yet. The scraper adds any publicly documented openings it finds;
+          you can also create one yourself.
+        </p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div>
+    <section class="panel panel-pad mb-3">
+      <div class="panel-header">
+        <div>
+          <h2>Recent applicants</h2>
+          <p>Cards for every student who applied.</p>
+        </div>
+        <a class="btn btn-sm btn-outline-brand" href="{% url 'faculty_applicants' %}">All</a>
+      </div>
+      {% for application in applications|slice:":4" %}
+        <div class="mini-applicant">
+          <span class="avatar avatar-sm">{{ application.student.display_name|initials }}</span>
+          <div style="min-width:0; flex:1;">
+            <div class="file-name">{{ application.student.display_name }}</div>
+            <div class="small muted">{{ application.opportunity.display_title|truncatechars:36 }}</div>
+          </div>
+          <a class="btn btn-sm btn-ghost" href="{% url 'faculty_application_detail' application.pk %}">Open</a>
+        </div>
+      {% empty %}
+        <p class="small muted mb-0">No applications yet. Students apply directly from the published opportunity.</p>
+      {% endfor %}
+    </section>
+
+    <section class="panel panel-pad mb-3">
+      <h2 class="h6">Deadlines coming up</h2>
+      {% for opportunity in upcoming_deadlines %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom gap-2">
+          <div style="min-width:0;">
+            <a class="small d-block text-truncate" href="{% url 'faculty_opportunity_applicants' opportunity.pk %}">{{ opportunity.display_title }}</a>
+            <span class="small muted">{{ opportunity.applications.count }} applicant{{ opportunity.applications.count|pluralize }}</span>
+          </div>
+          <span class="chip">{{ opportunity.deadline|date:"M j" }}</span>
+        </div>
+      {% empty %}
+        <p class="small muted mb-0">No dated deadlines. Listings stay open until you close them.</p>
+      {% endfor %}
+    </section>
+
+    <section class="panel panel-pad">
+      <h2 class="h6">AI applicant ranking</h2>
+      <p class="small muted">
+        {% if professor.ai_ranking_enabled %}
+          <span class="status-badge status-active"><span class="dot"></span>ON</span>
+          Applicants are ranked per opportunity. You can always switch to the full list.
+        {% else %}
+          <span class="status-badge status-review"><span class="dot"></span>OFF</span>
+          Applications are shown in submission order. Turn ranking on from an opportunity's applicant page.
+        {% endif %}
+      </p>
+      <p class="small muted mb-0">
+        Ranking is decision support only: it never rejects a student and never changes a status.
+      </p>
+    </section>
+  </div>
+</div>
+
+<div class="notice mt-3">
+  <strong>Email:</strong> {{ email_status.label }} — {{ email_status.detail }}
+  Internal notifications are delivered on the platform.
+</div>
+{% endblock %}

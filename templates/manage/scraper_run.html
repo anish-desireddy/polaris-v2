@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Scraper run #{{ run.pk }} · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="breadcrumb-line"><a href="{% url 'scraper_console' %}">← Scraper console</a></div>
+  <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <span class="eyebrow">Scraper run</span>
+      <h1>Run #{{ run.pk }}</h1>
+      <p>
+        {{ run.source.name|default:"Imported result file" }} · {{ run.get_trigger_display }} ·
+        started {{ run.started_at|date:"F j, Y g:i A" }}
+      </p>
+    </div>
+    <span class="status-badge {% if run.status == 'completed' %}status-active{% elif run.status == 'failed' %}status-expired{% else %}status-review{% endif %}">
+      <span class="dot"></span>{{ run.get_status_display }}
+    </span>
+  </div>
+
+  {% if run.status == 'running' %}
+    <div class="panel panel-pad mb-3" data-auto-refresh="5">
+      <div class="d-flex justify-content-between mb-2"><strong>{{ run.stage|default:"starting" }}</strong><span>{{ run.progress }}%</span></div>
+      <div class="run-progress"><div class="progress-bar" style="width: {{ run.progress }}%"></div></div>
+      <p class="small muted mt-2 mb-0">This page refreshes automatically while the run is active.</p>
+    </div>
+  {% endif %}
+
+  <div class="stat-grid" style="margin-top:0;">
+    <div class="stat-card"><div class="stat-value">{{ run.pages_processed }}</div><div class="stat-label">Pages crawled</div></div>
+    <div class="stat-card"><div class="stat-value">{{ run.professors_found }}</div><div class="stat-label">Records extracted</div></div>
+    <div class="stat-card"><div class="stat-value">{{ run.professors_imported }}</div><div class="stat-label">Records imported</div></div>
+    <div class="stat-card"><div class="stat-value">{{ run.professors_created }}</div><div class="stat-label">New records</div></div>
+    <div class="stat-card"><div class="stat-value">{{ run.professors_updated }}</div><div class="stat-label">Updated records</div></div>
+    <div class="stat-card"><div class="stat-value">{{ run.professors_skipped }}</div><div class="stat-label">Skipped records</div></div>
+    <div class="stat-card"><div class="stat-value">{{ run.openings_found }}</div><div class="stat-label">Active openings</div></div>
+  </div>
+
+  <div class="detail-two-col">
+    <div class="detail-main">
+      <div class="panel detail-panel">
+        <h2>Process log</h2>
+        {% if run.error_message %}
+          <div class="alert alert-danger"><strong>Crawl/run error:</strong> {{ run.error_message|linebreaksbr }}</div>
+        {% endif %}
+        {% if run.import_error %}
+          <div class="alert alert-danger"><strong>Import error:</strong> {{ run.import_error|linebreaksbr }}</div>
+        {% endif %}
+        {% if log_tail %}
+          <pre class="log-block">{{ log_tail }}</pre>
+        {% else %}
+          <p class="muted">No log output is available for this run.</p>
+        {% endif %}
+        {% if run.log_path %}<p class="small muted mt-2 mb-0">Full log: <code>{{ run.log_path }}</code></p>{% endif %}
+      </div>
+
+      <div class="panel detail-panel">
+        <h2>Structured statistics</h2>
+        {% if stats_pretty %}
+          <pre class="log-block" style="background:#f5f8fb; color:#243b53;">{{ stats_pretty }}</pre>
+        {% else %}
+          <p class="muted mb-0">No structured stats are stored.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside class="panel aside-card">
+      <h2 class="h6">Run details</h2>
+      <div class="kv-list">
+        <div class="kv"><span>Overall</span><span>{{ run.get_status_display }}</span></div>
+        <div class="kv"><span>Crawl</span><span>{{ run.get_crawl_status_display }}</span></div>
+        <div class="kv"><span>Database import</span><span>{{ run.get_import_status_display }}</span></div>
+        <div class="kv"><span>Trigger</span><span>{{ run.get_trigger_display }}</span></div>
+        <div class="kv"><span>Extracted / imported</span><span>{{ run.professors_found }} / {{ run.professors_imported }}</span></div>
+        <div class="kv"><span>Created / updated</span><span>{{ run.professors_created }} / {{ run.professors_updated }}</span></div>
+        <div class="kv"><span>Skipped</span><span>{{ run.professors_skipped }}</span></div>
+        {% if run.stats.ingest.skip_reasons %}
+          <div class="kv"><span>Skip reasons</span><span>
+            {% for reason, count in run.stats.ingest.skip_reasons.items %}{{ reason|cut:"__" }}: {{ count }}{% if not forloop.last %}, {% endif %}{% endfor %}
+          </span></div>
+        {% endif %}
+        <div class="kv"><span>Finished</span><span>{{ run.finished_at|date:"M j, Y g:i A"|default:"—" }}</span></div>
+        <div class="kv"><span>Duration</span><span>{{ run.duration_display }}</span></div>
+        <div class="kv"><span>AI status</span><span>{{ run.ai_status|default:"—" }}</span></div>
+        <div class="kv"><span>Review items</span><span>{{ run.review_count }}</span></div>
+        <div class="kv"><span>Triggered by</span><span>{{ run.triggered_by.display_name|default:"System" }}</span></div>
+      </div>
+      <div class="aside-divider"></div>
+      <h2 class="h6">Result file</h2>
+      {% if result_exists %}
+        <p class="small text-break mb-2"><code>{{ run.result_path }}</code></p>
+        <p class="small muted mb-0">The website reads data from the database, not directly from this file. Re-importing the same file is safe and updates records without duplicates.</p>
+      {% else %}
+        <p class="small muted mb-0">No structured result file was produced for this run.</p>
+      {% endif %}
+      <div class="aside-divider"></div>
+      <h2 class="h6">Review items</h2>
+      {% for review in reviews %}
+        <p class="small mb-1">{{ review.get_reason_display }} · {{ review.professor.name|default:review.source_url|truncatechars:40 }}</p>
+      {% empty %}
+        <p class="small muted mb-0">No review items from this run.</p>
+      {% endfor %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

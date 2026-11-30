@@ -1,0 +1,142 @@
+{% load static research_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Discover undergraduate research opportunities at Old Dominion University.">
+  <title>{% block title %}ODU Research Discovery{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="site-header">
+  <nav class="navbar navbar-expand-lg">
+    <div class="container page-shell navbar-inner">
+      <a class="navbar-brand brand" href="{% if user.is_authenticated %}{% url 'after_login' %}{% else %}{% url 'home' %}{% endif %}">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="brand-mark-top">ODU</span>
+          <span class="brand-mark-bottom"></span>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Research Discovery</span>
+          <span class="brand-sub">Old Dominion University</span>
+        </span>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+              aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        {% if user.is_authenticated %}
+          <ul class="navbar-nav nav-main me-auto">
+            {% if user.role == 'student' %}
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}" href="{% url 'student_dashboard' %}">Dashboard</a></li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'explore' or request.resolver_match.url_name == 'opportunity_detail' %}active{% endif %}" href="{% url 'explore' %}">Explore Research</a></li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'labs' or request.resolver_match.url_name == 'lab_detail' %}active{% endif %}" href="{% url 'labs' %}">Explore Labs</a></li>
+              <li class="nav-item">
+                <a class="nav-link {% if 'application' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'application_list' %}">
+                  My Applications
+                  {% if nav_application_count %}<span class="nav-count">{{ nav_application_count }}</span>{% endif %}
+                </a>
+              </li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'student_profile' %}active{% endif %}" href="{% url 'student_profile' %}">My Profile</a></li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">
+                Notifications{% if nav_unread_notifications %}<span class="nav-count">{{ nav_unread_notifications }}</span>{% endif %}
+              </a></li>
+            {% elif user.role == 'faculty' %}
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'faculty_dashboard' %}active{% endif %}" href="{% url 'faculty_dashboard' %}">
+                Dashboard{% if nav_pending_applications %}<span class="nav-count">{{ nav_pending_applications }}</span>{% endif %}
+              </a></li>
+              <li class="nav-item"><a class="nav-link {% if 'faculty_opportunit' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'faculty_opportunities' %}">My Opportunities</a></li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'faculty_applicants' %}active{% endif %}" href="{% url 'faculty_applicants' %}">Applicants</a></li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'faculty_profile' %}active{% endif %}" href="{% url 'faculty_profile' %}">Faculty Profile</a></li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">
+                Notifications{% if nav_unread_notifications %}<span class="nav-count">{{ nav_unread_notifications }}</span>{% endif %}
+              </a></li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'labs' or request.resolver_match.url_name == 'lab_detail' %}active{% endif %}" href="{% url 'labs' %}">Explore Labs</a></li>
+              <li class="nav-item"><a class="nav-link" href="{% url 'explore' %}">Explore Research</a></li>
+            {% else %}
+              <li class="nav-item"><a class="nav-link {% if 'scraper' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'scraper_console' %}">
+                Scraper Console{% if nav_pending_reviews %}<span class="nav-count">{{ nav_pending_reviews }}</span>{% endif %}
+              </a></li>
+              <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'labs' or request.resolver_match.url_name == 'lab_detail' %}active{% endif %}" href="{% url 'labs' %}">Explore Labs</a></li>
+              <li class="nav-item"><a class="nav-link" href="{% url 'explore' %}">Explore Research</a></li>
+              {% if user.is_staff %}
+                <li class="nav-item"><a class="nav-link" href="/admin/" target="_blank" rel="noopener">Django Admin ↗</a></li>
+              {% endif %}
+            {% endif %}
+          </ul>
+
+          <div class="dropdown nav-account">
+            <button class="btn account-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="avatar avatar-sm">{{ user.display_name|initials }}</span>
+              <span class="account-copy">
+                <span class="account-name">{{ user.display_name }}</span>
+                <span class="account-role">{{ user.get_role_display }}</span>
+              </span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{% url 'account_settings' %}">Account settings</a></li>
+              <li><a class="dropdown-item" href="{% url 'password_change' %}">Change password</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item">Log out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <div class="ms-auto d-flex align-items-center gap-2">
+            <a class="btn btn-ghost" href="{% url 'login' %}">Sign in</a>
+            <a class="btn btn-brand" href="{% url 'register' %}">Create account</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  {% if messages %}
+    <div class="container page-shell messages-wrap">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="container page-shell footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark brand-mark-sm" aria-hidden="true"><span class="brand-mark-top">ODU</span><span class="brand-mark-bottom"></span></span>
+      <div>
+        <strong>Research Discovery</strong>
+        <span>Old Dominion University · Norfolk, Virginia</span>
+      </div>
+    </div>
+    <p class="footer-note">
+      Prototype for undergraduate research discovery. Opportunity information is compiled from
+      public faculty and laboratory pages and may be incomplete. Always confirm details with the
+      faculty member or department. Absence of a posting does not mean an opportunity does not exist.
+    </p>
+  </div>
+</footer>
+
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,27 @@
+<div class="results-bar">
+  <p class="results-count">
+    <strong>{{ result_count }}</strong> faculty profile{{ result_count|pluralize }} ·
+    <strong>{{ opening_count }}</strong> active opening{{ opening_count|pluralize }}
+  </p>
+  {% if last_verified %}
+    <p class="results-verified">Public data last verified {{ last_verified|date:"M j, Y" }}</p>
+  {% endif %}
+</div>
+
+{% if results %}
+  <div class="prof-grid">
+    {% for professor in results %}
+      {% include "partials/professor_card.html" %}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">⌕</div>
+    <h3>No research matches those filters</h3>
+    <p>
+      Try a broader keyword, a different department or college, or reset the filters.
+      Some directories may not have been crawled yet.
+    </p>
+    <a class="btn btn-brand" href="{% url 'explore' %}">Clear filters</a>
+  </div>
+{% endif %}

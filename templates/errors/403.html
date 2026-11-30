@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Access denied · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell" style="max-width: 620px;">
+  <div class="panel panel-pad text-center" style="margin-top: 3rem;">
+    <span class="status-badge status-review"><span class="dot"></span>403 · Access denied</span>
+    <h1 class="h3 mt-3">This page is not available to your role</h1>
+    <p class="muted">Student, faculty, and administrator accounts have separate permissions. If you believe this is an error, contact the platform administrator.</p>
+    <a class="btn btn-brand" href="{% if user.is_authenticated %}{% url 'after_login' %}{% else %}{% url 'home' %}{% endif %}">Go to my dashboard</a>
+  </div>
+</div>
+{% endblock %}

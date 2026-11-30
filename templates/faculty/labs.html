@@ -1,0 +1,108 @@
+{% extends "faculty/base.html" %}
+{% block title %}Lab affiliations · ODU Research Discovery{% endblock %}
+
+{% block workspace %}
+<div class="workspace-head">
+  <div>
+    <span class="eyebrow">Faculty workspace</span>
+    <h1>Lab affiliations</h1>
+    <p>
+      Keep your public research-entity roles current. New self-service affiliations are held
+      for verification before they appear on Explore Labs; existing verified roles update
+      immediately. Source evidence is never replaced by these edits.
+    </p>
+  </div>
+  <span class="chip">{{ published_labs_count }} verified entities available</span>
+</div>
+
+<div class="notice notice-info mb-3">
+  <strong>How this works:</strong> you can change the role for an existing affiliation or hide
+  it from the public directory. Adding a new affiliation submits it for review. Scraping and
+  imports preserve your edited roles and hidden status.
+</div>
+
+<div class="panel panel-pad mb-3">
+  <h2 class="h6 mb-3">Your affiliations</h2>
+  {% if affiliation_rows %}
+    <div class="faculty-affiliation-list">
+      {% for row in affiliation_rows %}
+        <article class="faculty-affiliation">
+          <div class="faculty-affiliation-main">
+            <h3>
+              <a href="{% url 'lab_detail' row.affiliation.laboratory.pk %}">{{ row.affiliation.laboratory.name }}</a>
+            </h3>
+            <p class="muted small mb-1">
+              {{ row.affiliation.laboratory.get_entity_type_display }}
+              {% if row.affiliation.laboratory.department %} · {{ row.affiliation.laboratory.department.name }}{% endif %}
+            </p>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              {% if row.affiliation.is_verified %}
+                <span class="status-badge status-profile"><span class="dot"></span>Verified in directory</span>
+              {% else %}
+                <span class="status-badge status-review"><span class="dot"></span>Pending review</span>
+              {% endif %}
+              {% if not row.affiliation.is_active %}
+                <span class="status-badge status-expired"><span class="dot"></span>Hidden</span>
+              {% endif %}
+              {% if row.affiliation.is_faculty_edited %}
+                <span class="muted small">Edited by you</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="faculty-affiliation-actions">
+            <form method="post" class="d-flex gap-2 align-items-end">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="role">
+              <input type="hidden" name="affiliation_id" value="{{ row.affiliation.pk }}">
+              <label class="small">
+                <span class="d-block muted small mb-1">Role</span>
+                {{ row.form.role }}
+              </label>
+              <button class="btn btn-sm btn-outline-brand" type="submit">Update role</button>
+            </form>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="toggle">
+              <input type="hidden" name="affiliation_id" value="{{ row.affiliation.pk }}">
+              <button class="btn btn-sm btn-ghost" type="submit">
+                {% if row.affiliation.is_active %}Hide from directory{% else %}Show in directory{% endif %}
+              </button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted mb-0">
+      No lab affiliations are linked to your faculty record yet. Add one below if a verified
+      research entity represents your group.
+    </p>
+  {% endif %}
+</div>
+
+<div class="panel form-panel">
+  <h2 class="h6 mb-3">Request another affiliation</h2>
+  <p class="muted small">
+    Choose only a research entity you genuinely lead or participate in. New requests are
+    reviewed before they become public.
+  </p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add">
+    <div class="row g-2">
+      <div class="col-md-7">{% include "partials/form_field.html" with field=add_form.laboratory %}</div>
+      <div class="col-md-5">{% include "partials/form_field.html" with field=add_form.role %}</div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-brand" type="submit">Submit affiliation for review</button>
+      <a class="btn btn-ghost" href="{% url 'labs' %}">Browse Explore Labs</a>
+    </div>
+  </form>
+</div>
+
+<div class="notice mt-3">
+  Your faculty profile also has editable laboratory-name and website fields. Changes there are
+  preserved against later scraper updates. This page manages the directory's role-bearing
+  affiliations, not the underlying evidence record.
+</div>
+{% endblock %}

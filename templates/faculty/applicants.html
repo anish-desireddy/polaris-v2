@@ -1,0 +1,177 @@
+{% extends "faculty/base.html" %}
+{% load research_extras %}
+{% block title %}Applicants · ODU Research Discovery{% endblock %}
+
+{% block workspace %}
+<div class="workspace-head">
+  <div>
+    <span class="eyebrow">Applicant management</span>
+    <h1>{% if opportunity %}{{ opportunity.display_title }}{% else %}All applicants{% endif %}</h1>
+    <p>Each application is a full card with the student's profile, documents and written answers.</p>
+  </div>
+  {% if opportunity %}
+    <div class="workspace-head-actions">
+      <a class="btn btn-outline-brand" href="{% url 'opportunity_detail' opportunity.pk %}">Public listing</a>
+      <a class="btn btn-ghost" href="{% url 'faculty_opportunity_edit' opportunity.pk %}">Edit posting</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="ranking-bar panel panel-pad mb-3">
+  <div class="ranking-bar-main">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <strong>AI Applicant Ranking</strong>
+      <span class="status-badge {% if use_ai %}status-active{% else %}status-review{% endif %}">
+        <span class="dot"></span>{% if use_ai %}ON{% else %}OFF{% endif %}
+      </span>
+    </div>
+    <p class="small muted mb-0 mt-1">
+      {% if use_ai %}
+        Ranked per opportunity using stated qualifications only. Decision support, not a decision.
+      {% else %}
+        Applications are listed in submission order. AI ranking is optional and never hides applicants.
+      {% endif %}
+    </p>
+    {% if ranking_note %}<p class="small muted mb-0 mt-1">{{ ranking_note }}</p>{% endif %}
+  </div>
+  <div class="ranking-bar-actions">
+    {% if opportunity %}
+      <form method="post" action="{% url 'faculty_ai_ranking_toggle' opportunity.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm {% if use_ai %}btn-outline-brand{% else %}btn-brand{% endif %}">
+          {% if use_ai %}Turn ranking off{% else %}Turn ranking on{% endif %}
+        </button>
+      </form>
+      {% if use_ai %}
+        <form method="post" action="{% url 'faculty_ranking_refresh' opportunity.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-ghost">Refresh ranking</button>
+        </form>
+      {% endif %}
+      {% if use_ai %}
+        <div class="tab-row mb-0">
+          <a class="filter-tab {% if view_mode == 'ranked' %}active{% endif %}" href="?view=ranked">Ranked</a>
+          <a class="filter-tab {% if view_mode == 'all' %}active{% endif %}" href="?view=all">All applicants</a>
+        </div>
+      {% endif %}
+    {% else %}
+      <a class="btn btn-sm btn-outline-brand" href="{% url 'faculty_opportunities' %}">Choose an opportunity to enable ranking</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if not opportunity %}
+  <div class="panel panel-pad mb-3">
+    <form method="get" class="filter-row">
+      <span class="filter-label">Filter</span>
+      <label class="visually-hidden" for="filter-opportunity">Opportunity</label>
+      <select id="filter-opportunity" name="opportunity" class="form-select" style="max-width: 320px;">
+        <option value="">All opportunities</option>
+        {% for item in opportunities %}
+          <option value="{{ item.pk }}" {% if selected_opportunity == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.display_title|truncatechars:60 }}</option>
+        {% endfor %}
+      </select>
+      <label class="visually-hidden" for="filter-status">Status</label>
+      <select id="filter-status" name="status" class="form-select" style="max-width: 200px;">
+        <option value="">Any status</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-sm btn-brand" type="submit">Apply</button>
+    </form>
+  </div>
+{% endif %}
+
+{% if applications %}
+  <div class="applicant-grid">
+    {% for application in applications %}
+      <article class="applicant-card">
+        <div class="applicant-head">
+          <span class="avatar">{{ application.student.display_name|initials }}</span>
+          <div style="min-width:0; flex:1;">
+            <h2>{{ application.student.display_name }}</h2>
+            <p>
+              {% with profile=application.student.student_profile %}
+                {% firstof profile.major "Major not listed" %}
+                {% if profile.academic_year %} · {{ profile.get_academic_year_display }}{% endif %}
+              {% endwith %}
+            </p>
+          </div>
+          <span class="status-badge {{ application.status_css }}"><span class="dot"></span>{{ application.get_status_display }}</span>
+        </div>
+
+        {% if application.ranking %}
+          <div class="ranking-chip-row">
+            <span class="ranking-score">{{ application.ranking.score }}<small>/100</small></span>
+            <span class="ranking-meta">
+              {% if application.ranking.method == 'ai' %}AI-assisted comparison{% else %}Keyword comparison{% endif %}
+              · rank {{ application.ranking.rank }}
+            </span>
+          </div>
+          {% if application.ranking.rationale %}
+            <p class="ranking-reason">{{ application.ranking.rationale }}</p>
+          {% endif %}
+          {% if application.ranking.strengths %}
+            <ul class="ranking-list">
+              {% for strength in application.ranking.strengths %}<li class="positive">✓ {{ strength }}</li>{% endfor %}
+              {% for gap in application.ranking.gaps %}<li class="negative">! {{ gap }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        {% endif %}
+
+        <div class="applicant-meta">
+          <div><span>Opportunity</span><strong>{{ application.opportunity.display_title|truncatechars:46 }}</strong></div>
+          <div><span>Submitted</span><strong>{{ application.submitted_at|date:"M j, Y" }}</strong></div>
+          <div><span>Resume</span><strong>{% if application.resume %}Attached{% else %}Not provided{% endif %}</strong></div>
+        </div>
+
+        {% with profile=application.student.student_profile %}
+          {% if profile.skills %}<p class="applicant-line"><span>Skills</span>{{ profile.skills|truncatechars:140 }}</p>{% endif %}
+          {% if profile.research_interests %}<p class="applicant-line"><span>Interests</span>{{ profile.research_interests|truncatechars:140 }}</p>{% endif %}
+          {% if profile.bio %}<p class="applicant-line"><span>Biography</span>{{ profile.bio|truncatechars:140 }}</p>{% endif %}
+        {% endwith %}
+        {% if application.portfolio_url %}
+          <p class="applicant-line"><span>Portfolio</span><a href="{{ application.portfolio_url }}" target="_blank" rel="noopener noreferrer">{{ application.portfolio_url|truncatechars:70 }}</a></p>
+        {% endif %}
+        {% if application.message %}
+          <p class="applicant-line"><span>Message</span>{{ application.message|truncatechars:160 }}</p>
+        {% endif %}
+        {% if application.answer_items %}
+          <p class="applicant-line"><span>Answers</span>{{ application.answer_items|length }} response{{ application.answer_items|length|pluralize }} to your questions</p>
+        {% endif %}
+        {% if application.faculty_note %}
+          <p class="applicant-line"><span>Private note</span>{{ application.faculty_note|truncatechars:110 }}</p>
+        {% endif %}
+
+        <div class="applicant-actions">
+          <a class="btn btn-sm btn-brand" href="{% url 'faculty_application_detail' application.pk %}">Open full application</a>
+          {% if application.resume %}
+            <a class="btn btn-sm btn-ghost" href="{% url 'download_resume' application.resume.pk %}">Resume PDF</a>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">▤</div>
+    <h3>No applications to show</h3>
+    <p>
+      {% if opportunity %}
+        No student has applied to this opportunity yet. It is published on the student-facing page.
+      {% else %}
+        Applications to your opportunities will appear here as individual cards.
+      {% endif %}
+    </p>
+    <a class="btn btn-brand" href="{% url 'faculty_opportunities' %}">Manage opportunities</a>
+  </div>
+{% endif %}
+
+<div class="notice mt-3">
+  <strong>AI safeguards:</strong> ranking compares stated qualifications to this specific
+  opportunity only. It never auto-rejects an applicant, never replaces your judgement, and is
+  never shown to students. If the AI provider is offline, everything works with the keyword
+  comparison instead.
+</div>
+{% endblock %}

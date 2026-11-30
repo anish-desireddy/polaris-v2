@@ -1,0 +1,97 @@
+# ---------------------------------------------------------------------------
+# Local environment and secrets
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+local_settings.py
+
+# ---------------------------------------------------------------------------
+# Python virtual environments and caches
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Databases and database backups
+# ---------------------------------------------------------------------------
+db.sqlite3
+db.sqlite3-journal
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-journal
+*.dump
+*.bak
+*.sql.gz
+backups/
+backup_*/
+var/backups/
+
+# ---------------------------------------------------------------------------
+# Uploaded resumes and other private application files
+# ---------------------------------------------------------------------------
+protected_media/
+media/
+uploads/
+
+# ---------------------------------------------------------------------------
+# Logs, temporary files, and local run state
+# ---------------------------------------------------------------------------
+logs/
+*.log
+*.pid
+*.tmp
+*.temp
+.devserver.log
+
+# ---------------------------------------------------------------------------
+# Generated scraper output, crawl data, reports, and collected static files
+# ---------------------------------------------------------------------------
+var/
+reports/
+staticfiles/
+scraper_output/
+crawl_data/
+crawl_output/
+outputs/scan_*/
+
+# ---------------------------------------------------------------------------
+# OS-generated files
+# ---------------------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# Editor and IDE files
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+.history/
+*.swp
+*.swo
+*~

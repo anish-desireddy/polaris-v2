@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Account settings · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell" style="max-width: 780px;">
+  <div class="page-head">
+    <span class="eyebrow">Account</span>
+    <h1>Account settings</h1>
+    <p>Manage your name, email, and password. Your role is assigned by the platform.</p>
+  </div>
+
+  <div class="panel form-panel mb-3">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row g-2">
+        <div class="col-md-6">{% include "partials/form_field.html" with field=form.first_name %}</div>
+        <div class="col-md-6">{% include "partials/form_field.html" with field=form.last_name %}</div>
+      </div>
+      {% include "partials/form_field.html" with field=form.email %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-brand">Save changes</button>
+        <a class="btn btn-outline-brand" href="{% url 'password_change' %}">Change password</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel panel-pad">
+    <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start">
+      <div>
+        <h2 class="h6">Account role</h2>
+        <p class="small muted mb-0">{{ user.get_role_display }} · @{{ user.username }}</p>
+      </div>
+      <span class="status-badge status-potential"><span class="dot"></span>{{ user.get_role_display }}</span>
+    </div>
+    <div class="aside-divider"></div>
+    <h2 class="h6">Email delivery</h2>
+    {% if email_delivery_mode == 'outlook' %}
+      <p class="small muted mb-0">Outlook delivery is selected, but this prototype does not send application emails. Check the faculty dashboard for the current status.</p>
+    {% else %}
+      <p class="small muted mb-0">Applications are delivered to the faculty member's on-platform inbox. No email is sent by this prototype.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

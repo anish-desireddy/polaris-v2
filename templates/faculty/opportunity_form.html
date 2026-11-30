@@ -1,0 +1,123 @@
+{% extends "faculty/base.html" %}
+{% load research_extras %}
+{% block title %}{% if is_new %}New opportunity{% else %}Edit opportunity{% endif %} · ODU Research Discovery{% endblock %}
+
+{% block workspace %}
+<div class="breadcrumb-line"><a href="{% url 'faculty_opportunities' %}">← Research opportunities</a></div>
+
+<div class="workspace-head">
+  <div>
+    <span class="eyebrow">{% if is_new %}Create{% else %}Edit{% endif %}</span>
+    <h1>{% if is_new %}New research opportunity{% else %}{{ opportunity.display_title }}{% endif %}</h1>
+    <p>
+      {% if opportunity and opportunity.origin == 'scraper' %}
+        This listing was collected by the AI scraper. Your edits replace the scraped values
+        and are never overwritten by a later crawl.
+      {% else %}
+        Students see published listings immediately. Save a draft if you are not ready.
+      {% endif %}
+    </p>
+  </div>
+  {% if opportunity %}
+    <span class="status-badge {{ opportunity.publication_css }}"><span class="dot"></span>{{ opportunity.publication_label }}</span>
+  {% endif %}
+</div>
+
+{% if form.non_field_errors %}
+  <div class="alert alert-danger">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>
+{% endif %}
+
+<div class="workspace-columns form-layout">
+  <div class="panel form-panel">
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="form-section">
+        <div class="form-section-title">The opportunity</div>
+        {% include "partials/form_field.html" with field=form.title %}
+        <div class="row g-2">
+          <div class="col-md-6">{% include "partials/form_field.html" with field=form.laboratory %}</div>
+          <div class="col-md-6">{% include "partials/form_field.html" with field=form.lab_name %}</div>
+        </div>
+        {% include "partials/form_field.html" with field=form.description %}
+        {% include "partials/form_field.html" with field=form.responsibilities %}
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Who you are looking for</div>
+        {% include "partials/form_field.html" with field=form.requirements %}
+        {% include "partials/form_field.html" with field=form.preferred_skills %}
+        {% include "partials/form_field.html" with field=form.accepted_majors %}
+        <div class="row g-2">
+          <div class="col-md-4">{% include "partials/form_field.html" with field=form.positions_available %}</div>
+          <div class="col-md-4">{% include "partials/form_field.html" with field=form.compensation %}</div>
+          <div class="col-md-4">{% include "partials/form_field.html" with field=form.weekly_hours %}</div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Application requirements</div>
+        {% include "partials/form_field.html" with field=form.application_instructions %}
+        <div class="row g-2">
+          <div class="col-md-6">
+            <div class="form-check mb-3">
+              {{ form.resume_required }}
+              <label class="form-check-label small" for="{{ form.resume_required.id_for_label }}">{{ form.resume_required.label }}</label>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-check mb-3">
+              {{ form.essay_required }}
+              <label class="form-check-label small" for="{{ form.essay_required.id_for_label }}">{{ form.essay_required.label }}</label>
+            </div>
+          </div>
+        </div>
+        {% include "partials/form_field.html" with field=form.custom_questions_text %}
+        {% include "partials/form_field.html" with field=form.deadline %}
+        {% include "partials/form_field.html" with field=form.contact_instructions %}
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Listing settings</div>
+        {% include "partials/form_field.html" with field=form.status %}
+        {% include "partials/form_field.html" with field=form.source_url %}
+      </div>
+
+      <div class="form-actions">
+        {% if is_new %}
+          <button type="submit" name="action" value="publish" class="btn btn-brand">Publish now</button>
+          <button type="submit" name="action" value="draft" class="btn btn-outline-brand">Save as draft</button>
+        {% else %}
+          <button type="submit" name="action" value="publish" class="btn btn-brand">Publish / save changes</button>
+          <button type="submit" name="action" value="save" class="btn btn-outline-brand">Save changes</button>
+          <button type="submit" name="action" value="draft" class="btn btn-ghost">Move to draft</button>
+        {% endif %}
+        <a class="btn btn-ghost" href="{% url 'faculty_opportunities' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <aside class="panel aside-card">
+    <h2 class="h6">How this appears to students</h2>
+    <table class="meta-table">
+      <tr><td>Deadline</td><td>{% if form.instance.deadline %}{{ form.instance.deadline|date:"M j, Y" }}{% else %}No deadline{% endif %}</td></tr>
+      <tr><td>Positions</td><td>{{ form.instance.positions_available|default:"Not specified" }}</td></tr>
+      <tr><td>Compensation</td><td>{{ form.instance.compensation_label|default:"Not specified" }}</td></tr>
+      <tr><td>Resume</td><td>{% if form.instance.resume_required %}Required{% else %}Optional{% endif %}</td></tr>
+      <tr><td>Written response</td><td>{% if form.instance.essay_required %}Required{% else %}Optional{% endif %}</td></tr>
+      <tr><td>Questions</td><td>{{ form.instance.custom_questions|length }} extra</td></tr>
+    </table>
+    <div class="aside-divider"></div>
+    <p class="small muted mb-0">
+      A deadline closes the posting automatically. Without a deadline it stays open until
+      you unpublish or close it. Expired postings are never deleted.
+    </p>
+    {% if opportunity %}
+      <div class="aside-divider"></div>
+      <a class="btn btn-outline-brand w-100" href="{% url 'faculty_opportunity_applicants' opportunity.pk %}">
+        View {{ opportunity.applications.count }} applicant{{ opportunity.applications.count|pluralize }}
+      </a>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

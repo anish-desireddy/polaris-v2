@@ -1,0 +1,158 @@
+{% extends "faculty/base.html" %}
+{% load research_extras %}
+{% block title %}Profile & scraped data · ODU Research Discovery{% endblock %}
+
+{% block workspace %}
+<div class="workspace-head">
+  <div>
+    <span class="eyebrow">Scraped faculty information</span>
+    <h1>Profile &amp; scraped data</h1>
+    <p>
+      {% if professor %}
+        Collected from public ODU directory pages. Everything here is editable, and the
+        scraper will not overwrite fields you change.
+      {% else %}
+        No scraped professor record is linked to your account yet.
+      {% endif %}
+    </p>
+  </div>
+  {% if professor %}
+    <span class="chip">{{ professor.last_verified|verified_label }}</span>
+  {% endif %}
+</div>
+
+{% if professor %}
+  <div class="notice notice-info mb-3">
+    <strong>Automatic collection:</strong> name, title, college, department, profile URL,
+    email, research interests, laboratory, sources and the verification date came from
+    public ODU pages. Edit anything that is out of date.
+  </div>
+
+  <div class="panel panel-pad mb-3">
+    <h2 class="h6">Record provenance</h2>
+    <table class="meta-table">
+      <tr><td>Eligible rank</td><td>{{ professor.rank|default:"Not verified" }}</td></tr>
+      <tr><td>Administrative role</td><td>{{ professor.admin_title|default:"None recorded" }}</td></tr>
+      <tr><td>College</td><td>{{ professor.department.college|default:"Not listed" }}</td></tr>
+      <tr><td>Sources</td><td>
+        {% for url in professor.source_urls|slice:":4" %}
+          <a class="d-block" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url|truncatechars:70 }}</a>
+        {% empty %}Not recorded{% endfor %}
+      </td></tr>
+      <tr><td>First seen</td><td>{{ professor.first_seen|date:"F j, Y" }}</td></tr>
+      <tr><td>Last successful verification</td><td>{{ professor.last_verified|date:"F j, Y" }}</td></tr>
+      <tr><td>Manually edited fields</td><td>
+        {% if professor.edited_fields %}{{ professor.edited_fields|join:", " }}{% else %}None{% endif %}
+      </td></tr>
+    </table>
+  </div>
+
+  <div class="panel panel-pad mb-3">
+    <h2 class="h6">Research links</h2>
+    <p class="muted small">
+      Each link shows where it was found and when it was last checked. Only an explicit
+      404 or 410 marks a link dead; 403, 429, 5xx, and timeouts are retried later.
+      Publisher/store domains are not health-checked.
+    </p>
+    {% if research_links %}
+      <div class="table-responsive">
+        <table class="meta-table">
+          <thead><tr><th>Link</th><th>Type</th><th>Found on</th><th>Last checked</th><th>Status</th><th>Your feedback</th></tr></thead>
+          <tbody>
+            {% for link in research_links %}
+              <tr>
+                <td>
+                  <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.url|truncatechars:64 }}</a>
+                  {% if link.anchor_text %}<div class="muted small">{{ link.anchor_text }}</div>{% endif %}
+                </td>
+                <td>{{ link.get_link_type_display }}</td>
+                <td>
+                  {% if link.source_page_url %}<a href="{{ link.source_page_url }}" target="_blank" rel="noopener noreferrer">Source page ↗</a>{% else %}—{% endif %}
+                </td>
+                <td>{{ link.last_checked_at|date:"M j, Y"|default:"Not checked" }}</td>
+                <td>{{ link.health_label }}</td>
+                <td>
+                  <form method="post" action="{% url 'faculty_link_feedback' link.pk %}" class="d-flex gap-1">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-brand" name="feedback" value="outdated">Outdated</button>
+                    <button class="btn btn-sm btn-outline-brand" name="feedback" value="incorrect">Incorrect</button>
+                    {% if link.professor_feedback %}<button class="btn btn-sm btn-ghost" name="feedback" value="">Clear</button>{% endif %}
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted mb-0">No research links are recorded yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="panel form-panel">
+    <h2 class="h6 mb-3">Editable faculty information</h2>
+    {% if professor_form.non_field_errors %}
+      <div class="alert alert-danger">{% for error in professor_form.non_field_errors %}{{ error }}{% endfor %}</div>
+    {% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form_name" value="scraped">
+      <div class="row g-2">
+        <div class="col-md-6">{% include "partials/form_field.html" with field=professor_form.name %}</div>
+        <div class="col-md-6">{% include "partials/form_field.html" with field=professor_form.title %}</div>
+      </div>
+      <div class="row g-2">
+        <div class="col-md-6">{% include "partials/form_field.html" with field=professor_form.email %}</div>
+        <div class="col-md-6">{% include "partials/form_field.html" with field=professor_form.department %}</div>
+      </div>
+      {% include "partials/form_field.html" with field=professor_form.research_interests %}
+      {% include "partials/form_field.html" with field=professor_form.research_areas %}
+      {% include "partials/form_field.html" with field=professor_form.research_summary %}
+      <div class="row g-2">
+        <div class="col-md-6">{% include "partials/form_field.html" with field=professor_form.lab_name %}</div>
+        <div class="col-md-6">{% include "partials/form_field.html" with field=professor_form.lab_website %}</div>
+      </div>
+      <div class="row g-2">
+        <div class="col-md-6">{% include "partials/form_field.html" with field=professor_form.personal_website %}</div>
+        <div class="col-md-6">{% include "partials/form_field.html" with field=professor_form.profile_url %}</div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-brand">Save faculty information</button>
+      </div>
+    </form>
+  </div>
+{% else %}
+  <div class="notice notice-warn mb-3">
+    <strong>Your profile will be linked automatically.</strong>
+    A professor record is matched by university email (or an exact, unique name) when the
+    scraper imports an ODU directory entry. Ask an administrator if your email is different
+    from the one published on your ODU profile.
+  </div>
+{% endif %}
+
+<div class="panel form-panel mt-3">
+  <h2 class="h6 mb-3">Account details</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="form_name" value="account">
+    <div class="row g-2">
+      <div class="col-md-6">{% include "partials/form_field.html" with field=form.title %}</div>
+      <div class="col-md-6">{% include "partials/form_field.html" with field=form.department %}</div>
+    </div>
+    <div class="row g-2">
+      <div class="col-md-6">{% include "partials/form_field.html" with field=form.office %}</div>
+      <div class="col-md-6">{% include "partials/form_field.html" with field=form.phone %}</div>
+    </div>
+    {% include "partials/form_field.html" with field=form.bio %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-outline-brand">Save account details</button>
+      <a class="btn btn-ghost" href="{% url 'account_settings' %}">Account settings</a>
+    </div>
+  </form>
+</div>
+
+<div class="notice mt-3">
+  Resumes and applications are private. You can access a student's resume only after they
+  submit an application to one of your opportunities.
+</div>
+{% endblock %}

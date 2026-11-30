@@ -1,0 +1,192 @@
+{
+  "unit": "Biological Sciences",
+  "source_url": "https://www.odu.edu/biological-sciences/directory",
+  "collected_by": "project owner",
+  "expected_counts": {
+    "eligible": 20,
+    "lecturers": 11,
+    "staff": 6,
+    "review": 4,
+    "emeritus": 9
+  },
+  "eligible": [
+    {
+      "name": "Ian Bartol",
+      "rank": "Professor"
+    },
+    {
+      "name": "Piotr Kraj",
+      "rank": "Professor"
+    },
+    {
+      "name": "Lisa Wallace",
+      "rank": "Professor"
+    },
+    {
+      "name": "Eric L. Walters",
+      "rank": "Professor"
+    },
+    {
+      "name": "David Gauthier",
+      "rank": "Professor"
+    },
+    {
+      "name": "Holly Gaff",
+      "rank": "Professor"
+    },
+    {
+      "name": "Dan Barshis",
+      "rank": "Associate Professor"
+    },
+    {
+      "name": "Christopher Osgood",
+      "rank": "Associate Professor"
+    },
+    {
+      "name": "Lisa Shollenberger",
+      "rank": "Associate Professor"
+    },
+    {
+      "name": "Isaura Simoes",
+      "rank": "Associate Professor"
+    },
+    {
+      "name": "Deborah Waller",
+      "rank": "Associate Professor"
+    },
+    {
+      "name": "Rishi Drolia",
+      "rank": "Assistant Professor"
+    },
+    {
+      "name": "Laura Grieneisen",
+      "rank": "Assistant Professor"
+    },
+    {
+      "name": "Christina Hernandez",
+      "rank": "Assistant Professor"
+    },
+    {
+      "name": "Shirel Kahane-Rapport",
+      "rank": "Assistant Professor"
+    },
+    {
+      "name": "Gloria Massamba N'Siala",
+      "rank": "Assistant Professor"
+    },
+    {
+      "name": "Taylor Sloey",
+      "rank": "Assistant Professor"
+    },
+    {
+      "name": "John Whiteman",
+      "rank": "Assistant Professor"
+    },
+    {
+      "name": "Erik Yando",
+      "rank": "Assistant Professor"
+    },
+    {
+      "name": "Julie Jo Walters",
+      "rank": "Teaching Associate Professor"
+    }
+  ],
+  "excluded_lecturers": [
+    "Byrum",
+    "Culbertson",
+    "Cumbie",
+    "Giltz",
+    "Lobova",
+    "McCallister",
+    "Mills",
+    "Olechnowski",
+    "Rinehart-Kim",
+    "Steel",
+    "Wright"
+  ],
+  "excluded_staff": [
+    "Carey",
+    "Haley",
+    "Jackson",
+    "King",
+    "Sheffey",
+    "Tapia"
+  ],
+  "review": [
+    {
+      "name": "Carpenter",
+      "reason": "manual review"
+    },
+    {
+      "name": "Hargrave",
+      "reason": "manual review"
+    },
+    {
+      "name": "Platsoucas",
+      "reason": "No Role"
+    },
+    {
+      "name": "Hynes",
+      "reason": "AVP, no faculty rank",
+      "unit": "Research & Economic Development"
+    }
+  ],
+  "link_classes": {
+    "lab": [
+      "Barshis",
+      "Bartol",
+      "Drolia",
+      "Kraj",
+      "N'Siala",
+      "Shollenberger",
+      "Simoes",
+      "Sloey",
+      "Wallace",
+      "Whiteman",
+      "E. Walters",
+      "Yando"
+    ],
+    "personal_site": [
+      "Hernandez"
+    ],
+    "unreachable": [
+      "Gaff"
+    ],
+    "no_link": [
+      "Gauthier",
+      "Grieneisen",
+      "Kahane-Rapport",
+      "Osgood",
+      "Waller",
+      "J. Walters"
+    ]
+  },
+  "known_sources": {
+    "barshis-lab": "sites.wp.odu.edu",
+    "ibartol": "fs.wp.odu.edu/ibartol",
+    "pkraj": "fs.wp.odu.edu/pkraj",
+    "lewallac": "fs.wp.odu.edu/lewallac",
+    "whynes": "fs.wp.odu.edu/whynes",
+    "drolia": "drolialab.com",
+    "nsiala": "massambansialalab.weebly.com",
+    "shollenberger": "sites.wp.odu.edu/shollylab",
+    "simoes": "simoeslab.com",
+    "sloey": "taylorsloey.weebly.com",
+    "yando": "erikyando.weebly.com",
+    "walters": "ericlwalters.org",
+    "whiteman": "sites.google.com/site/whitemanecology",
+    "hernandez": "chrissy3815.github.io/website"
+  },
+  "emeritus": [
+    "Frank Day",
+    "Dayle Daines",
+    "Dan Dauer",
+    "Lisa Horth",
+    "Lytton Musselman",
+    "Emilia Oleszak",
+    "Bob Rose",
+    "Dan Sonenshine",
+    "Harold G. Marshall"
+  ],
+  "hynes_unit": "Research & Economic Development"
+}

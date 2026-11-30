@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Notifications · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <span class="eyebrow">On-platform inbox</span>
+      <h1>Notifications</h1>
+      <p>Status updates and platform notices. No email is sent; this inbox is the source of truth.</p>
+    </div>
+    {% if unread %}
+      <form method="post" action="{% url 'notifications_mark_read' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'notifications' %}">
+        <button type="submit" class="btn btn-outline-brand">Mark all as read ({{ unread }})</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+    <div class="panel">
+      {% for notification in notifications %}
+        <div class="notification-row {% if not notification.is_read %}unread{% endif %}">
+          <div class="notification-dot" aria-hidden="true"></div>
+          <div style="min-width:0; flex:1;">
+            <div class="notification-title">{{ notification.title }}</div>
+            {% if notification.body %}<p class="notification-body">{{ notification.body|linebreaksbr }}</p>{% endif %}
+            <div class="small muted">{{ notification.created_at|date:"F j, Y · H:i" }}</div>
+          </div>
+          {% if notification.url %}
+            <a class="btn btn-sm btn-outline-brand" href="{{ notification.url }}">Open</a>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" aria-hidden="true">✦</div>
+      <h3>No notifications yet</h3>
+      <p>Application status changes and platform updates will appear here.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

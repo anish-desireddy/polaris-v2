@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load research_extras %}
+{% block title %}Apply · {{ opportunity.display_title }}{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="breadcrumb-line"><a href="{% url 'opportunity_detail' opportunity.pk %}">← Back to opportunity</a></div>
+
+  <div class="steps" aria-label="Application progress">
+    <span class="step active"><span class="step-num">1</span>Your details</span>
+    <span class="step-line"></span>
+    <span class="step"><span class="step-num">2</span>Review</span>
+    <span class="step-line"></span>
+    <span class="step"><span class="step-num">3</span>Submitted</span>
+  </div>
+
+  <div class="detail-two-col">
+    <div class="panel form-panel">
+      <h1 class="h4 mb-1">Apply to {{ opportunity.display_title }}</h1>
+      <p class="small muted mb-4">Choose the resume this faculty member should see and add an optional message.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="form-section">
+          <div class="form-section-title">Resume</div>
+          {% include "partials/form_field.html" with field=form.resume %}
+          {% include "partials/form_field.html" with field=form.new_resume %}
+          <p class="small muted">
+            Your default resume is selected. Uploading a new PDF updates your profile's resume.
+          </p>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Supporting information</div>
+          {% include "partials/form_field.html" with field=form.portfolio_url %}
+          {% include "partials/form_field.html" with field=form.message %}
+        </div>
+
+        {% if form.answer_fields %}
+          <div class="form-section">
+            <div class="form-section-title">Questions from the professor</div>
+            {% for field in form.answer_fields %}
+              {% include "partials/form_field.html" with field=field %}
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="notice mb-3">
+          Your application, profile summary, and selected resume become visible to this faculty member
+          in the platform's private inbox. No email is sent automatically.
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-brand">Review application</button>
+          <a class="btn btn-ghost" href="{% url 'opportunity_detail' opportunity.pk %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+
+    <aside class="panel aside-card">
+      <span class="status-badge status-active"><span class="dot"></span>Active opening</span>
+      <h2>{{ opportunity.display_title }}</h2>
+      <p class="small muted mb-3">{{ opportunity.professor.name }}{% if opportunity.professor.title %} · {{ opportunity.professor.title }}{% endif %}</p>
+      <div class="kv-list">
+        <div class="kv"><span>Laboratory</span><span>{% firstof opportunity.laboratory.name opportunity.professor.lab_name "Not confirmed" %}</span></div>
+        <div class="kv"><span>Department</span><span>{% firstof opportunity.department.name opportunity.professor.department.name "Not listed" %}</span></div>
+        {% if opportunity.deadline %}<div class="kv"><span>Deadline</span><span>{{ opportunity.deadline|date:"M j, Y" }}</span></div>{% endif %}
+        <div class="kv"><span>Verified</span><span>{{ opportunity.last_verified|date:"M j, Y" }}</span></div>
+      </div>
+      <div class="aside-divider"></div>
+      {% if profile.resume %}
+        <p class="small muted mb-0">Default resume: <strong>{{ profile.resume.original_name }}</strong></p>
+      {% else %}
+        <p class="small muted mb-0">No default resume yet. Upload one above to continue.</p>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Sign in · ODU Research Discovery{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <div class="auth-shell">
+    <div class="auth-brand">
+      <div>
+        <span class="brand-mark" aria-hidden="true"><span class="brand-mark-top">ODU</span><span class="brand-mark-bottom"></span></span>
+        <h1>Research starts with a conversation.</h1>
+        <p>Browse ODU laboratories, understand what is actually open, and bring your resume to the right faculty member.</p>
+      </div>
+      <div class="auth-footer">Old Dominion University · Undergraduate Research Discovery</div>
+    </div>
+    <div class="auth-form-wrap">
+      <h2>Welcome back</h2>
+      <p class="auth-sub">Sign in to your student or faculty account.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}" novalidate>
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% include "partials/form_field.html" with field=form.username %}
+        {% include "partials/form_field.html" with field=form.password %}
+        <button type="submit" class="btn btn-brand w-100 mt-2">Sign in</button>
+      </form>
+
+      <p class="auth-footer-link">
+        New to the platform? <a href="{% url 'register' %}">Create an account</a>
+      </p>
+      <div class="demo-note">
+        Demo accounts are created by the <code>seed_demo</code> command and documented in the
+        project README. They are not active in a production deployment.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
