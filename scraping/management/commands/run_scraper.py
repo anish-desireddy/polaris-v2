@@ -64,7 +64,7 @@ class Command(BaseCommand):
                     )
                     continue
                 run = run_and_wait(source)
-            except (ScraperBusy, ScraperConfigError) as exc:
+            except (ScraperBusy, ScraperConfigError, OSError) as exc:
                 failures += 1
                 run = record_source_failure(source, str(exc))
                 self.stderr.write(

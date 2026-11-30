@@ -1,7 +1,8 @@
-Django>=5.0,<6.0
+# Python 3.10+ is required (Django 5.x).
+Django>=5.2,<6.0
 pypdf>=5.0
 
-# The existing scraper is a separate project with its own requirements.
-# Its dependencies (Scrapy, FastAPI, reportlab, etc.) must be installed in the
-# interpreter configured with SCRAPER_PYTHON. This app deliberately does not
-# vendor or replace the scraper.
+# The existing WebCrawlerNew scraper is a separate project with its own
+# requirements. Install WebCrawlerNew/requirements.txt in the interpreter
+# configured by SCRAPER_PYTHON. It is not vendored or replaced by this app.
+# The site itself runs without the scraper; scraping is optional.

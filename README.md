@@ -41,13 +41,53 @@ cp .env.example .env
 
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py sync_scraper_sources
 python manage.py runserver
 ```
 
 Open <http://127.0.0.1:8000/>.
 
-On Windows, activate the virtual environment with `.venv\Scripts\activate` and use
-`python manage.py ...` instead of the `.venv/bin/python` paths shown later.
+### Windows PowerShell
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit .env and set DJANGO_SECRET_KEY.
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py sync_scraper_sources
+python manage.py runserver
+```
+
+If PowerShell blocks activation, run
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` for the current window only.
+
+### First login on a fresh database
+
+A Git clone contains **no database and no user accounts**. The local `db.sqlite3` is
+intentionally excluded because it contains private data. Credentials from the machine where
+the project was originally developed do not exist in a fresh installation.
+
+After `migrate`, create the first administrator interactively:
+
+```bash
+python manage.py createsuperuser
+```
+
+The custom user model automatically gives that superuser the **Administrator** role, so the
+account can access `/admin/` and `/manage/scraper/`.
+
+Students and faculty do **not** need pre-seeded accounts. Open `/register/`, choose
+**Student** or **Faculty / Staff**, and the registration creates the matching profile. A
+faculty account can create its professor workspace immediately, even before the scraper has
+found a matching ODU directory record. Set `FACULTY_SIGNUP_CODE` in `.env` if faculty
+registration should require an invitation code.
+
+The optional `python manage.py seed_demo` command creates fictional development data and
+generates random one-time passwords in the terminal. It does not use fixed passwords.
 
 The optional one-command launcher applies migrations, reports integration status, starts
 the development server, and opens the site:
@@ -155,10 +195,12 @@ cp .env.example .env
 | `DJANGO_SECURE_COOKIES` | No | Secure session/CSRF cookies when debug is off. |
 | `DEFAULT_FROM_EMAIL` | No | Sender used by Django's email framework. |
 | `PORT`, `CHROME_PATH` | No | Optional `main.py` launcher settings. |
-| `SCRAPER_PATH` | Scraper only | Absolute path to the separate scraper project. |
-| `SCRAPER_PYTHON` | Scraper only | Interpreter containing the scraper dependencies. |
-| `SCRAPER_DEFAULT_SOURCE_URL` | No | Default source URL. |
-| `SCRAPER_MAX_PAGES` | No | Page cap passed to a scraper run. |
+| `SCRAPER_PATH` | Scraper only | Absolute path to the separate `WebCrawlerNew` project root. |
+| `SCRAPER_PYTHON` | Scraper only | Absolute path to the interpreter containing `WebCrawlerNew`'s dependencies. |
+| `SCRAPER_VAR_DIR` | No | Optional status/log/lock directory; defaults to `var/scraper/`. |
+| `SCRAPER_POLL_SECONDS` | No | How often Django checks a running scrape; defaults to 2 seconds. |
+| `SCRAPER_DEFAULT_SOURCE_URL` | No | Default source URL used by `seed_demo`. |
+| `SCRAPER_MAX_PAGES` | No | Page cap passed to a scraper run; defaults to 40. |
 | `SCRAPER_INTERVAL_DAYS` | No | Initial automatic-run interval. |
 | `SCRAPER_MAX_RUNTIME_SECONDS` | No | Bridge runtime cap. |
 | `OLLAMA_BASE_URL` | AI only | Local Ollama API base URL. |
@@ -186,9 +228,10 @@ The following are also local-only and ignored:
 - analysis and audit reports (`reports/`)
 - virtual environments, Python caches, and OS/editor files
 
-A fresh clone therefore starts with an **empty database**. Apply migrations and populate it
-through the scraper, or obtain a separate development dataset from the maintainer. Do not
-commit a database containing student data.
+A fresh clone therefore starts with an **empty database and zero users**. Apply migrations,
+then create an administrator with `createsuperuser` and register student/faculty accounts
+through `/register/`. Populate research records through the scraper, or obtain a separate
+development dataset from the maintainer. Do not commit a database containing student data.
 
 The local database in the original workspace is preserved on disk; creating the repository
 does not modify or remove it.
@@ -212,15 +255,19 @@ Useful URLs:
 - `/manage/scraper/` — administrator scraper console
 - `/admin/` — Django admin
 
-Create an administrator with:
+Create the first administrator with:
 
 ```bash
 python manage.py createsuperuser
 ```
 
+The superuser is automatically assigned the Administrator role. Students and faculty can
+register themselves at `/register/`; no local database or pre-seeded account is required.
+
 An optional demo dataset can be created with `python manage.py seed_demo`. It creates
-fictional, clearly labeled accounts, a laboratory, and an opportunity. The command prints
-development-only credentials. Do not use demo credentials in a deployed environment.
+fictional, clearly labeled accounts, a laboratory, and an opportunity. Passwords are random
+and printed once in the terminal. Use `--reset-passwords` to generate new ones. Never use
+demo accounts in a deployed environment.
 
 ## Running tests
 
@@ -232,7 +279,7 @@ python manage.py test -v 2
 ```
 
 The suite uses a separate test database and temporary media directory; it does not modify
-the local `db.sqlite3` or uploaded resumes. The current suite contains **112 Django tests**
+the local `db.sqlite3` or uploaded resumes. The current suite contains **120 Django tests**
 covering authentication and role separation, registration, profiles, search and filters,
 lab directory visibility, faculty affiliations, resume validation and privacy, the full
 application workflow, applicant ranking, scraper ingestion, source sync, link rules, and
@@ -266,26 +313,85 @@ and is not part of a clean clone.
 ## Scraper integration
 
 The Django project **launches an existing external scraper**; it does not vendor or replace
-it. The scraper must expose:
+it. The separate project is **not included in this repository** and must be installed or
+cloned separately. It must expose:
 
 ```text
 <SCRAPER_PATH>/app/backend/scan_manager.py
+<SCRAPER_PATH>/app/config.py
+<SCRAPER_PATH>/config.yaml
+<SCRAPER_PATH>/requirements.txt
 ```
 
-Set `SCRAPER_PATH` to that project root and `SCRAPER_PYTHON` to an interpreter with its
-dependencies. If `SCRAPER_PYTHON` is blank, the runner probes common interpreters for the
-required imports. The admin console displays the detected path and interpreter.
+The bridge calls `app.backend.scan_manager.ScanManager` directly. It does **not** need the
+scraper's FastAPI/uvicorn server to be running; those are for the scraper's own browser UI.
+The bridge does need the scraper's actual crawl, report, and config dependencies.
+
+Install `WebCrawlerNew` outside this repository, preferably beside it:
+
+```bash
+# macOS/Linux
+cd /path/to
+cp -R /path/to/WebCrawlerNew ./WebCrawlerNew
+cd WebCrawlerNew
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -c "from app.backend.scan_manager import ScanManager; from app.config import load_config; print('scraper import ok')"
+```
+
+```powershell
+# Windows PowerShell
+cd C:\path\to
+Copy-Item -Recurse C:\path\to\WebCrawlerNew .\WebCrawlerNew
+cd WebCrawlerNew
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -c "from app.backend.scan_manager import ScanManager; from app.config import load_config; print('scraper import ok')"
+```
+
+Then set absolute paths in Django's `.env`:
+
+```dotenv
+SCRAPER_PATH=/path/to/WebCrawlerNew
+SCRAPER_PYTHON=/path/to/WebCrawlerNew/.venv/bin/python
+```
+
+On Windows use forward slashes or escaped backslashes, for example
+`C:/Users/you/WebCrawlerNew` and `C:/Users/you/WebCrawlerNew/.venv/Scripts/python.exe`.
+There is deliberately **no sibling-directory or home-directory auto-detection**. If
+`SCRAPER_PYTHON` is blank, Django probes the current interpreter plus `python3`/`python` on
+PATH by importing the actual `app.backend.scan_manager` module; it does not require a
+hardcoded package list. A configured `SCRAPER_PYTHON` is never silently replaced.
+
+The scraper's `requirements.txt` currently includes Scrapy, BeautifulSoup, lxml, reportlab,
+requests, PyYAML, FastAPI, uvicorn, httpx, and pytest. Playwright is optional and is used
+only for JavaScript-rendered pages when installed with `playwright install chromium`.
+Ollama is optional; see below. The exact requirements belong to `WebCrawlerNew` and should
+be installed in its own virtualenv rather than added to Django's requirements.
 
 How a run works:
 
 1. `scraping/runner.py` acquires a database/OS lock so only one run can execute.
-2. Django launches `scraping/bridge.py` as a subprocess from the scraper directory.
-3. The bridge imports the scraper's `ScanManager`, starts one scan, and writes progress to
+2. Django resolves `SCRAPER_PATH`, validates `app/backend/scan_manager.py`, and probes the
+   actual `ScanManager` import with `SCRAPER_PYTHON`.
+3. Django launches `scraping/bridge.py` as a subprocess from the scraper directory.
+4. The bridge imports the scraper's `ScanManager`, starts one scan, and writes progress to
    `var/scraper/run_<id>.status.json`.
-4. When the scraper writes `research_results.json`, Django imports it through
+5. When the scraper writes `research_results.json`, Django imports it through
    `scraping/ingest.py`.
-5. The importer upserts departments, professors, labs, links, and opportunities, and queues
+6. The importer upserts departments, professors, labs, links, and opportunities, and queues
    ambiguous records for review.
+
+If the path, entry point, interpreter, or a dependency is missing, `/manage/scraper/` shows
+the exact failure instead of a generic "not ready" state. `python manage.py run_scraper`
+prints the same actionable error and records a failed run when it can. Common fixes are:
+
+- set `SCRAPER_PATH` to the directory containing `app/backend/scan_manager.py`;
+- install `WebCrawlerNew/requirements.txt` in that virtualenv;
+- set `SCRAPER_PYTHON` to the virtualenv interpreter that passes the import check;
+- make sure the configured interpreter is executable and has Python 3.10+.
 
 Important ingestion behavior:
 
@@ -320,7 +426,11 @@ ignored. The scraper's own source tree and outputs remain outside this repositor
 
 ## Ollama and AI enrichment
 
-AI features use a local [Ollama](https://ollama.com/) instance. They are optional.
+AI features use a local [Ollama](https://ollama.com/) instance. They are optional. The
+website, registration, applications, and deterministic matching work without Ollama. If
+Ollama is missing, the scraper preserves its crawl and still writes its JSON/PDF output; AI
+analysis is marked unavailable, and Django uses deterministic matching and explains that AI
+ranking is unavailable.
 
 ```bash
 ollama serve
@@ -416,9 +526,9 @@ commit generated assets only when the project explicitly adopts a build step.
 - Before deploying: set a strong `DJANGO_SECRET_KEY`, set `DJANGO_DEBUG=false`, configure
   `DJANGO_ALLOWED_HOSTS`, use HTTPS and secure cookies, and move off SQLite.
 
-Development-only demo passwords are hardcoded in `accounts/management/commands/seed_demo.py`
-for local prototyping. They are not production credentials. Change or remove demo accounts
-before any shared deployment.
+The repository ships **no fixed student, faculty, or administrator credentials**. The
+optional `seed_demo` command generates random development-only passwords and prints them
+once. Never use demo accounts in a shared deployment.
 
 ## Management commands
 
@@ -447,4 +557,8 @@ python manage.py test
 - AI output can be wrong. Records retain sources and evidence for human verification.
 - The directory is only as complete as the crawled sources.
 - The prototype does not send email or install the scheduler as a system service.
-- A fresh clone has no database or scraped records; populate it separately.
+- A fresh clone has no database, no users, and no scraped records. Run migrations,
+  `createsuperuser`, and register accounts before testing private dashboards.
+- The scraper is a separate project and must be installed separately; it is not vendored.
+- FastAPI/uvicorn is part of the scraper's standalone UI, not a requirement of Django's
+  `ScanManager` bridge.

@@ -33,8 +33,10 @@
         New to the platform? <a href="{% url 'register' %}">Create an account</a>
       </p>
       <div class="demo-note">
-        Demo accounts are created by the <code>seed_demo</code> command and documented in the
-        project README. They are not active in a production deployment.
+        A fresh installation has no accounts. Create the first administrator with
+        <code>python manage.py createsuperuser</code>, or register as a student or faculty
+        member. The optional <code>seed_demo</code> command generates random development
+        credentials in the terminal; it does not use fixed passwords.
       </div>
     </div>
   </div>

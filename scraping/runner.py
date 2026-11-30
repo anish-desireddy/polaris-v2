@@ -34,7 +34,22 @@ logger = logging.getLogger("scraping.runner")
 
 BRIDGE_PATH = Path(__file__).resolve().parent / "bridge.py"
 LOCK_PATH = Path(settings.SCRAPER_VAR_DIR) / "scraper.lock"
-_PYTHON_CACHE: dict[str, tuple[float, str]] = {}
+_PYTHON_CACHE: dict[str, tuple[float, dict]] = {}
+
+# Probe the real integration contract instead of a guessed list of packages.
+# Importing ScanManager resolves the scraper's actual dependencies and lets us
+# report the exact missing module when the environment is incomplete.
+_SCRAPER_PROBE = r"""
+import sys
+sys.path.insert(0, ".")
+try:
+    from app.backend.scan_manager import ScanManager  # noqa: F401
+    from app.config import load_config  # noqa: F401
+except Exception as exc:
+    print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
+    raise SystemExit(1)
+print("ok")
+"""
 
 
 class ScraperBusy(RuntimeError):
@@ -56,6 +71,30 @@ def log_path_for(run_id: int) -> Path:
 def _pid_alive(pid: int | None) -> bool:
     if not pid:
         return False
+    if os.name == "nt":
+        # os.kill(pid, 0) is not a harmless probe on Windows: Python maps an
+        # unsupported signal value to TerminateProcess. Use OpenProcess instead.
+        try:
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32
+            kernel32.OpenProcess.restype = ctypes.c_void_p
+            kernel32.GetExitCodeProcess.argtypes = [
+                ctypes.c_void_p,
+                ctypes.POINTER(ctypes.c_ulong),
+            ]
+            kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+            handle = kernel32.OpenProcess(0x1000, False, int(pid))
+            if not handle:
+                return False
+            exit_code = ctypes.c_ulong()
+            try:
+                ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code))
+            finally:
+                kernel32.CloseHandle(handle)
+            return bool(ok) and exit_code.value == 259  # STILL_ACTIVE
+        except (AttributeError, OSError, ValueError):
+            return False
     try:
         os.kill(int(pid), 0)
         return True
@@ -63,47 +102,105 @@ def _pid_alive(pid: int | None) -> bool:
         return False
 
 
-def detect_scraper_python(scraper_path: str) -> str:
-    """Find an interpreter that can import the scraper and its dependencies."""
-    if not scraper_path:
+def _resolve_executable(candidate: str) -> str:
+    if not candidate:
         return ""
-    cached = _PYTHON_CACHE.get(scraper_path)
+    path = Path(candidate).expanduser()
+    if path.is_file():
+        return str(path.resolve())
+    found = shutil.which(candidate)
+    return found or ""
+
+
+def _last_error_line(stdout: str, stderr: str) -> str:
+    lines = [line.strip() for line in (stderr or stdout).splitlines() if line.strip()]
+    return lines[-1][:1200] if lines else "the process exited without an error message"
+
+
+def inspect_scraper_python(scraper_path: str) -> dict:
+    """Probe interpreters against the scraper's actual import entry points."""
+    result = {
+        "python": "",
+        "error": "",
+        "source": "configured" if settings.SCRAPER_PYTHON else "auto",
+        "checked": [],
+    }
+    if not scraper_path:
+        result["error"] = "SCRAPER_PATH is empty."
+        return result
+
+    path = Path(scraper_path).expanduser()
+    if not (path / "app" / "backend" / "scan_manager.py").is_file():
+        result["error"] = (
+            f"No app/backend/scan_manager.py under {path}. "
+            "SCRAPER_PATH must be the WebCrawlerNew project root."
+        )
+        return result
+
+    cached = _PYTHON_CACHE.get(str(path))
     if cached and time.time() - cached[0] < 300:
-        return cached[1]
+        return dict(cached[1])
 
-    candidates: list[str] = []
-    if settings.SCRAPER_PYTHON:
-        candidates.append(settings.SCRAPER_PYTHON)
-    candidates.append(sys.executable)
-    for name in ("python3.14", "python3.13", "python3.12", "python3.11", "python3"):
-        found = shutil.which(name)
-        if found:
-            candidates.append(found)
-    candidates.append("/opt/anaconda3/bin/python3")
+    configured = settings.SCRAPER_PYTHON.strip()
+    if configured:
+        candidates = [configured]
+    else:
+        candidates = [sys.executable]
+        for name in ("python3", "python"):
+            found = shutil.which(name)
+            if found:
+                candidates.append(found)
 
-    checked: set[str] = set()
-    probe = "import scrapy, yaml, tldextract, bs4, reportlab, fastapi"
-    for candidate in candidates:
-        if not candidate or candidate in checked:
+    errors: list[str] = []
+    checked: list[str] = []
+    for raw in dict.fromkeys(candidates):
+        executable = _resolve_executable(raw)
+        if not executable:
+            errors.append(f"{raw!r} was not found")
             continue
-        checked.add(candidate)
-        if not Path(candidate).exists() and not shutil.which(candidate):
-            continue
+        checked.append(executable)
         try:
-            result = subprocess.run(
-                [candidate, "-c", probe],
-                cwd=scraper_path,
+            probe = subprocess.run(
+                [executable, "-c", _SCRAPER_PROBE],
+                cwd=str(path),
                 capture_output=True,
+                text=True,
                 timeout=25,
             )
-        except (OSError, subprocess.TimeoutExpired):
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            errors.append(f"{executable}: {type(exc).__name__}: {exc}")
             continue
-        if result.returncode == 0:
-            _PYTHON_CACHE[scraper_path] = (time.time(), candidate)
-            return candidate
+        if probe.returncode == 0:
+            result["python"] = executable
+            result["checked"] = checked
+            _PYTHON_CACHE[str(path)] = (time.time(), dict(result))
+            return result
+        errors.append(
+            f"{executable}: {_last_error_line(probe.stdout or '', probe.stderr or '')}"
+        )
 
-    _PYTHON_CACHE[scraper_path] = (time.time(), "")
-    return ""
+    if configured:
+        result["error"] = (
+            "Configured SCRAPER_PYTHON cannot import the scraper: "
+            + (errors[0] if errors else "the interpreter is not usable")
+            + ". Install WebCrawlerNew/requirements.txt in that environment or correct "
+            "SCRAPER_PYTHON."
+        )
+    else:
+        detail = "; ".join(errors[-3:]) if errors else "no interpreter candidates were found"
+        result["error"] = (
+            "No usable Python environment was found for WebCrawlerNew. "
+            "Install its requirements and set SCRAPER_PYTHON to that interpreter. "
+            f"Tried: {', '.join(checked) or 'none'}. Detail: {detail}"
+        )
+    result["checked"] = checked
+    _PYTHON_CACHE[str(path)] = (time.time(), dict(result))
+    return result
+
+
+def detect_scraper_python(scraper_path: str) -> str:
+    """Return the first interpreter that satisfies the scraper contract."""
+    return inspect_scraper_python(scraper_path)["python"]
 
 
 def latest_available_result(scraper_path: str) -> str:
@@ -122,26 +219,39 @@ def latest_available_result(scraper_path: str) -> str:
 
 
 def scraper_health() -> dict:
-    path = settings.SCRAPER_PATH or ""
+    configured_path = settings.SCRAPER_PATH or ""
+    path = str(Path(configured_path).expanduser()) if configured_path else ""
     exists = bool(path) and (
         Path(path) / "app" / "backend" / "scan_manager.py"
-    ).exists()
-    python = detect_scraper_python(path) if exists else ""
+    ).is_file()
+    inspection = (
+        inspect_scraper_python(path)
+        if exists
+        else {"python": "", "error": "", "source": "auto", "checked": []}
+    )
+    python = inspection["python"]
     ai = ollama_status(timeout=1.5)
-    message = "Ready"
     if not path:
-        message = "SCRAPER_PATH is not configured. Set it in .env."
-    elif not exists:
-        message = f"No scraper found at {path}."
-    elif not python:
         message = (
-            "No Python interpreter with the scraper dependencies was found. "
-            "Install its requirements or set SCRAPER_PYTHON."
+            "SCRAPER_PATH is not configured. Set it in .env to the absolute path "
+            "of the separate WebCrawlerNew project."
         )
+    elif not exists:
+        message = (
+            f"SCRAPER_PATH does not contain app/backend/scan_manager.py: {path}. "
+            "Point it at the WebCrawlerNew project root."
+        )
+    elif not python:
+        message = inspection["error"] or "No usable Python environment was found."
+    else:
+        message = "Ready"
     return {
         "scraper_path": path,
         "path_exists": exists,
         "python": python,
+        "python_error": inspection["error"],
+        "python_source": inspection["source"],
+        "python_checked": inspection["checked"],
         "ready": bool(exists and python),
         "message": message,
         "ollama": ai,
@@ -224,9 +334,16 @@ def _release_lock(pid: int | None = None, *, bridge_pid: int | None = None) -> N
 
 
 def _terminate(proc: subprocess.Popen) -> None:
-    try:
-        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
-    except OSError:
+    """Stop the bridge on POSIX and Windows without assuming POSIX APIs."""
+    if os.name != "nt" and hasattr(os, "killpg") and hasattr(os, "getpgid"):
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        except OSError:
+            try:
+                proc.terminate()
+            except OSError:
+                return
+    else:
         try:
             proc.terminate()
         except OSError:
@@ -234,9 +351,15 @@ def _terminate(proc: subprocess.Popen) -> None:
     try:
         proc.wait(timeout=10)
     except subprocess.TimeoutExpired:
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except OSError:
+        if os.name != "nt" and hasattr(os, "killpg") and hasattr(os, "getpgid"):
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except OSError:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+        else:
             try:
                 proc.kill()
             except OSError:
@@ -493,16 +616,29 @@ def start_run(
             "--max-runtime",
             str(settings.SCRAPER_MAX_RUNTIME_SECONDS),
         ]
-        environment = {**os.environ, "PYTHONUNBUFFERED": "1"}
+        environment = {
+            **os.environ,
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONIOENCODING": "utf-8",
+        }
+        # The scraper's load_config() reads these variables too. Passing them
+        # explicitly keeps Django and WebCrawlerNew pointed at the same Ollama.
+        environment.setdefault("OLLAMA_BASE_URL", settings.OLLAMA_BASE_URL)
+        environment.setdefault("OLLAMA_MODEL", settings.OLLAMA_MODEL)
         with log_path.open("ab") as log_handle:
-            proc = subprocess.Popen(
-                command,
-                cwd=health["scraper_path"],
-                stdout=log_handle,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-                env=environment,
-            )
+            popen_options = {
+                "cwd": health["scraper_path"],
+                "stdout": log_handle,
+                "stderr": subprocess.STDOUT,
+                "env": environment,
+            }
+            if os.name == "nt":
+                popen_options["creationflags"] = getattr(
+                    subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+                )
+            else:
+                popen_options["start_new_session"] = True
+            proc = subprocess.Popen(command, **popen_options)
         run.bridge_pid = proc.pid
         run.save(update_fields=["bridge_pid"])
 

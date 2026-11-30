@@ -53,33 +53,6 @@ def env_int(name: str, default: int) -> int:
         return default
 
 
-def detect_scraper_path() -> str:
-    """Locate the team's existing scraper project.
-
-    The path is configurable with SCRAPER_PATH. If unset, common sibling
-    directory names are checked. No replacement scraper is bundled here.
-    """
-    configured = os.environ.get("SCRAPER_PATH", "").strip()
-    candidates = []
-    if configured:
-        candidates.append(Path(configured).expanduser())
-    candidates.extend(
-        [
-            BASE_DIR.parent / "WebCrawlerNew",
-            Path.home() / "WebCrawlerNew",
-            BASE_DIR.parent / "university-research-scanner-main",
-            BASE_DIR.parent / "ODU Research Project" / "web crawler",
-        ]
-    )
-    for candidate in candidates:
-        try:
-            if (candidate / "app" / "backend" / "scan_manager.py").exists():
-                return str(candidate.resolve())
-        except OSError:
-            continue
-    return ""
-
-
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "dev-only-insecure-key-change-me-before-deploying-this-prototype",
@@ -193,19 +166,28 @@ if not DEBUG:
 # Existing scraper integration
 # ---------------------------------------------------------------------------
 # Do not modify the scraper; this platform only launches it and reads its
-# structured research_results.json output.
-SCRAPER_PATH = os.environ.get("SCRAPER_PATH", "").strip() or detect_scraper_path()
-# Preferred interpreter for the scraper. Empty means auto-detect (see
-# scraping/runner.py).
+# structured research_results.json output. SCRAPER_PATH is deliberately
+# explicit: guessing sibling/home directories makes a fresh installation behave
+# differently on every machine.
+SCRAPER_PATH = os.environ.get("SCRAPER_PATH", "").strip()
+# Interpreter containing the scraper's dependencies. Empty means probe the
+# current interpreter and PATH (see scraping/runner.py).
 SCRAPER_PYTHON = os.environ.get("SCRAPER_PYTHON", "").strip()
-SCRAPER_MAX_PAGES = env_int("SCRAPER_MAX_PAGES", 120)
+SCRAPER_MAX_PAGES = env_int("SCRAPER_MAX_PAGES", 40)
 SCRAPER_INTERVAL_DAYS = env_int("SCRAPER_INTERVAL_DAYS", 14)
 SCRAPER_MAX_RUNTIME_SECONDS = env_int("SCRAPER_MAX_RUNTIME_SECONDS", 1800)
 SCRAPER_DEFAULT_SOURCE_URL = os.environ.get(
     "SCRAPER_DEFAULT_SOURCE_URL", "https://www.odu.edu/computer-science/directory"
 ).strip()
-SCRAPER_VAR_DIR = BASE_DIR / "var" / "scraper"
-SCRAPER_POLL_SECONDS = 2
+_scraper_var_dir = os.environ.get("SCRAPER_VAR_DIR", "").strip()
+SCRAPER_VAR_DIR = (
+    Path(_scraper_var_dir).expanduser()
+    if _scraper_var_dir
+    else BASE_DIR / "var" / "scraper"
+)
+if not SCRAPER_VAR_DIR.is_absolute():
+    SCRAPER_VAR_DIR = BASE_DIR / SCRAPER_VAR_DIR
+SCRAPER_POLL_SECONDS = max(1, env_int("SCRAPER_POLL_SECONDS", 2))
 
 # ---------------------------------------------------------------------------
 # Local AI (Ollama)

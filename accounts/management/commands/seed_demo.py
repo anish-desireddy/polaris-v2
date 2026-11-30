@@ -4,6 +4,8 @@ Real scraped data is never fabricated by this command. The demo laboratory is
 named as a prototype so it cannot be mistaken for a real ODU opening.
 """
 
+import secrets
+
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -27,6 +29,16 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         reset = options["reset_passwords"]
+        generated_passwords: dict[str, tuple[str, str]] = {}
+
+        def set_generated_password(label: str, user: User, created: bool) -> None:
+            """Never ship a fixed demo password; generate one when needed."""
+            if not (created or reset):
+                return
+            password = secrets.token_urlsafe(18)
+            user.set_password(password)
+            user.save(update_fields=["password"])
+            generated_passwords[label] = (user.username, password)
 
         departments = {}
         for name, code in [
@@ -52,9 +64,7 @@ class Command(BaseCommand):
                 "is_superuser": True,
             },
         )
-        if admin_created or reset:
-            admin.set_password("AdminPass123!")
-            admin.save()
+        set_generated_password("Administrator", admin, admin_created)
 
         student, student_created = User.objects.get_or_create(
             username="student",
@@ -65,9 +75,7 @@ class Command(BaseCommand):
                 "role": User.Roles.STUDENT,
             },
         )
-        if student_created or reset:
-            student.set_password("StudentPass123!")
-            student.save()
+        set_generated_password("Student", student, student_created)
 
         student_profile, profile_created = StudentProfile.objects.get_or_create(
             user=student
@@ -99,9 +107,7 @@ class Command(BaseCommand):
                 "role": User.Roles.FACULTY,
             },
         )
-        if faculty_created or reset:
-            faculty.set_password("FacultyPass123!")
-            faculty.save()
+        set_generated_password("Faculty", faculty, faculty_created)
 
         faculty_profile, faculty_profile_created = FacultyProfile.objects.get_or_create(
             user=faculty
@@ -207,9 +213,18 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
         self.stdout.write("")
-        self.stdout.write("  Administrator:  admin / AdminPass123!")
-        self.stdout.write("  Student:        student / StudentPass123!")
-        self.stdout.write("  Faculty:        faculty / FacultyPass123!")
+        if generated_passwords:
+            self.stdout.write("  Development-only credentials generated for this run:")
+            for label, (username, password) in generated_passwords.items():
+                self.stdout.write(f"  {label + ':':<16} {username} / {password}")
+            self.stdout.write(
+                "  Save these now; they are not stored in plaintext and will not be shown again."
+            )
+        else:
+            self.stdout.write(
+                "  Existing demo accounts were left unchanged. "
+                "Run with --reset-passwords to generate new credentials."
+            )
         self.stdout.write("")
         self.stdout.write(
             "  The demo laboratory and opportunity are fictional and labeled as a prototype."

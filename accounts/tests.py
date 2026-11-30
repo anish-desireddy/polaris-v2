@@ -1,5 +1,7 @@
+from io import StringIO
 from unittest import mock
 
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -156,3 +158,61 @@ class AccountAndRoleTests(TestCase):
         self.assertEqual(user.role, User.Roles.STUDENT)
         self.assertTrue(StudentProfile.objects.filter(user=user).exists())
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+
+    @override_settings(AI_MATCHING_ENABLED=False)
+    def test_faculty_registration_creates_profile_and_faculty_workspace(self):
+        response = self.client.post(
+            reverse("register"),
+            {
+                "first_name": "Morgan",
+                "last_name": "Lee",
+                "email": "morgan.lee@odu.edu",
+                "username": "morganlee",
+                "role": User.Roles.FACULTY,
+                "faculty_code": "",
+                "password1": "N4!vR8#qT2@k",
+                "password2": "N4!vR8#qT2@k",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        user = User.objects.get(username="morganlee")
+        self.assertEqual(user.role, User.Roles.FACULTY)
+        self.assertTrue(FacultyProfile.objects.filter(user=user).exists())
+        self.assertEqual(self.client.get(reverse("faculty_dashboard")).status_code, 200)
+        self.assertTrue(Professor.objects.filter(faculty_user=user).exists())
+
+    def test_seed_demo_generates_random_passwords(self):
+        output = StringIO()
+        call_command("seed_demo", stdout=output)
+        for username, old_password in (
+            ("admin", "AdminPass123!"),
+            ("student", "StudentPass123!"),
+            ("faculty", "FacultyPass123!"),
+        ):
+            user = User.objects.get(username=username)
+            self.assertFalse(user.check_password(old_password))
+        self.assertIn("credentials generated for this run", output.getvalue())
+
+    @override_settings(FACULTY_SIGNUP_CODE="faculty-code-123")
+    def test_faculty_registration_requires_configured_signup_code(self):
+        payload = {
+            "first_name": "Taylor",
+            "last_name": "Nguyen",
+            "email": "taylor.nguyen@odu.edu",
+            "username": "taylornguyen",
+            "role": User.Roles.FACULTY,
+            "faculty_code": "wrong-code",
+            "password1": "H6!pW3#sD9@m",
+            "password2": "H6!pW3#sD9@m",
+        }
+        response = self.client.post(reverse("register"), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username="taylornguyen").exists())
+        self.assertIn("faculty_code", response.context["form"].errors)
+
+        payload["faculty_code"] = "faculty-code-123"
+        response = self.client.post(reverse("register"), payload)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            User.objects.get(username="taylornguyen").role, User.Roles.FACULTY
+        )

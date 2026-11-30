@@ -79,7 +79,9 @@ def main() -> int:
             status_path,
             {**base_payload, "status": "failed", "error": f"Stopped by signal {signum}."},
         )
-        raise SystemExit(3)
+        # The scraper runs in a worker thread inside this process. Force the
+        # bridge to exit so a non-daemon scraper thread cannot keep it alive.
+        os._exit(3)
 
     signal.signal(signal.SIGTERM, handle_signal)
     signal.signal(signal.SIGINT, handle_signal)
@@ -112,8 +114,9 @@ def main() -> int:
                 **base_payload,
                 "status": "failed",
                 "error": (
-                    "Could not import the existing scraper. "
-                    "Check SCRAPER_PYTHON and its requirements.\n"
+                    "Could not import the existing scraper with "
+                    f"{sys.executable}. Install WebCrawlerNew/requirements.txt in that "
+                    "interpreter and verify SCRAPER_PYTHON.\n"
                     + traceback.format_exc()[-1500:]
                 ),
             },
@@ -220,11 +223,9 @@ def main() -> int:
                 "The scraper exceeded the configured maximum runtime and was stopped."
             )
             write_status(status_path, payload)
-            try:
-                os.killpg(os.getpgid(0), signal.SIGKILL)
-            except OSError:
-                pass
-            return 2
+            # Terminate the bridge and its in-process scan worker. The Django
+            # monitor will also enforce its own deadline and kill the process.
+            os._exit(2)
         time.sleep(2)
 
 

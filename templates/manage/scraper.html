@@ -266,6 +266,15 @@
           </div>
         </div>
         <p class="small muted mt-3 mb-0">{{ health.message }}</p>
+        {% if health.python_error and health.python %}
+          <p class="small text-danger mt-1 mb-0">{{ health.python_error }}</p>
+        {% endif %}
+        {% if not health.ready %}
+          <p class="small muted mt-1 mb-0">
+            Set <code>SCRAPER_PATH</code> to the WebCrawlerNew project root and
+            <code>SCRAPER_PYTHON</code> to its virtualenv interpreter, then restart Django.
+          </p>
+        {% endif %}
         {% if health.ollama.message %}<p class="small muted mt-1 mb-0">{{ health.ollama.message }}</p>{% endif %}
       </div>
 

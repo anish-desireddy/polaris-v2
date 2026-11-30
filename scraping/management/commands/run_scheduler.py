@@ -89,7 +89,7 @@ class Command(BaseCommand):
                 run = run_and_wait(
                     source, trigger=ScraperRun.Trigger.SCHEDULED
                 )
-            except (ScraperBusy, ScraperConfigError) as exc:
+            except (ScraperBusy, ScraperConfigError, OSError) as exc:
                 run = record_source_failure(
                     source, str(exc), trigger=ScraperRun.Trigger.SCHEDULED
                 )
