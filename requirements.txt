@@ -1,7 +1,7 @@
 # Python 3.10+ is required (Django 5.x).
 Django>=5.2,<6.0
 pypdf>=5.0
-
+gunicorn
 # The existing WebCrawlerNew scraper is a separate project with its own
 # requirements. Install WebCrawlerNew/requirements.txt in the interpreter
 # configured by SCRAPER_PYTHON. It is not vendored or replaced by this app.
